@@ -1,0 +1,9 @@
+name = "ks-insight"
+main = "worker.js"
+compatibility_date = "2024-04-05"
+
+# 生产环境部署时，请在 Cloudflare 后台配置这些变量
+# 本地开发时，会自动读取 .dev.vars 文件
+[vars]
+# NVIDIA_API_KEY = "..."
+# KS_COOKIE = "..."

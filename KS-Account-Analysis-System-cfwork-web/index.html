@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kuaishou Insight | 灵视分析</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Icon -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    
+    <style>
+        /* =========================================
+           THEME SYSTEM (CSS Variables)
+           ========================================= */
+        :root {
+            /* Default: Warm White (Minimalist) */
+            --bg-body: #f7f7f8;
+            --bg-card: #ffffff;
+            --bg-input: #f0f0f2;
+            --text-main: #1a1a1c;
+            --text-muted: #85858a;
+            --primary: #FF5000; /* Vibrant Orange */
+            --primary-dim: rgba(255, 80, 0, 0.1);
+            --border: #e0e0e5;
+            --shadow: 0 4px 20px rgba(0,0,0,0.04);
+            --glass: rgba(255,255,255,0.8);
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --font-main: 'Outfit', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+            --anim-speed: 0.4s;
+            --sidebar-width: 320px;
+        }
+
+        [data-theme="cyberpunk"] {
+            --bg-body: #050507;
+            --bg-card: rgba(20, 20, 25, 0.7);
+            --bg-input: rgba(0, 0, 0, 0.5);
+            --text-main: #e0e0e0;
+            --text-muted: #666666;
+            --primary: #00F0FF; /* Cyan */
+            --primary-dim: rgba(0, 240, 255, 0.15);
+            --border: rgba(255, 255, 255, 0.08);
+            --shadow: 0 8px 32px rgba(0,0,0,0.5);
+            --glass: rgba(0,0,0,0.6);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            transition: background-color var(--anim-speed), color var(--anim-speed);
+            overflow-x: hidden;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        /* Bg Pattern for Cyberpunk */
+        [data-theme="cyberpunk"] body::before {
+            content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: 
+                radial-gradient(circle at 10% 20%, rgba(0, 240, 255, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(255, 0, 60, 0.05) 0%, transparent 40%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* =========================================
+           LAYOUT & CONTAINER
+           ========================================= */
+        .app-container {
+            width: 100%;
+            max-width: 1200px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .logo i { color: var(--primary); }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .icon-btn {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-main);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 20px;
+        }
+        .icon-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        /* =========================================
+           MAIN SEARCH AREA
+           ========================================= */
+        .hero-section {
+            text-align: center;
+            padding: 60px 20px;
+            transition: all var(--anim-speed);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .hero-title {
+            font-size: 42px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--text-main), var(--text-muted));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .hero-subtitle {
+            color: var(--text-muted);
+            margin-bottom: 40px;
+            font-size: 16px;
+        }
+
+        .search-box {
+            position: relative;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .search-input {
+            width: 100%;
+            height: 64px;
+            border-radius: 32px;
+            border: 2px solid var(--border);
+            padding: 0 60px 0 24px;
+            font-size: 18px;
+            font-family: var(--font-main);
+            background: var(--bg-card);
+            color: var(--text-main);
+            box-shadow: var(--shadow);
+            transition: all 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 8px 30px var(--primary-dim);
+        }
+
+        .search-btn {
+            position: absolute;
+            right: 8px; top: 8px;
+            width: 48px; height: 48px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+            transition: transform 0.2s;
+        }
+        .search-btn:hover { transform: scale(1.05); }
+        .search-btn:active { transform: scale(0.95); }
+
+        .cookie-toggler {
+            margin-top: 16px;
+            font-size: 13px;
+            color: var(--text-muted);
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        #cookiePanel {
+            max-width: 500px;
+            margin: 15px auto 0;
+            display: none;
+            text-align: left;
+        }
+        
+        .cookie-textarea {
+            width: 100%;
+            height: 80px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            color: var(--text-main);
+            font-size: 12px;
+            font-family: var(--font-code);
+            resize: none;
+        }
+
+        /* =========================================
+           ANALYSIS DASHBOARD (Hidden initially)
+           ========================================= */
+        .dashboard {
+            display: none;
+            grid-template-columns: 350px 1fr;
+            gap: 24px;
+            margin-top: 20px;
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Profile Card */
+        .profile-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 30px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 20px;
+            height: fit-content;
+        }
+
+        .avatar {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            border: 4px solid var(--bg-body);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            object-fit: cover;
+        }
+
+        .user-name { font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+        .user-id { font-family: var(--font-code); color: var(--text-muted); font-size: 13px; margin-bottom: 24px; }
+
+        .stats-grid {
+            display: grid; grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px; margin-bottom: 24px;
+        }
+        .stat-item h3 { margin: 0; font-size: 18px; color: var(--text-main); }
+        .stat-item p { margin: 4px 0 0; font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
+
+        .user-bio {
+            font-size: 14px;
+            color: var(--text-muted);
+            line-height: 1.6;
+            text-align: left;
+            background: var(--bg-input);
+            padding: 16px;
+            border-radius: 12px;
+        }
+
+        /* Analysis Terminal */
+        .analysis-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 30px;
+            box-shadow: var(--shadow);
+            min-height: 500px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px; padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+        .panel-title { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .status-badge {
+            font-size: 12px; padding: 4px 12px; border-radius: 20px;
+            background: var(--bg-input); color: var(--text-muted);
+        }
+        .status-badge.active { background: var(--primary-dim); color: var(--primary); }
+
+        .markdown-content {
+            flex: 1;
+            font-size: 15px;
+            line-height: 1.7;
+            color: var(--text-main);
+        }
+        .markdown-content h1, .markdown-content h2, .markdown-content h3 { margin-top: 1.5em; }
+        .markdown-content p { margin-bottom: 1em; }
+        .markdown-content ul { padding-left: 20px; }
+        .markdown-content strong { color: var(--primary); }
+        
+        /* Cursor Blink */
+        .cursor::after {
+            content: '▋';
+            color: var(--primary);
+            animation: blink 1s step-end infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* =========================================
+           USER CENTER / SIDEBAR
+           ========================================= */
+        .sidebar-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 199;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        .sidebar-overlay.open { opacity: 1; pointer-events: auto; }
+
+        .sidebar {
+            position: fixed; top: 0; right: -100%;
+            width: var(--sidebar-width); height: 100%;
+            background: var(--bg-card);
+            z-index: 200;
+            transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            padding: 24px;
+            display: flex; flex-direction: column;
+            box-shadow: -4px 0 20px rgba(0,0,0,0.1);
+        }
+        .sidebar.open { right: 0; }
+
+        .sidebar-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 30px;
+        }
+        .sidebar-title { font-size: 20px; font-weight: 800; }
+
+        .history-list { overflow-y: auto; flex: 1; }
+        .history-item {
+            padding: 16px; border-radius: 12px;
+            background: var(--bg-input);
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .history-item:hover { transform: translateX(-4px); }
+        .h-name { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+        .h-time { font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between; }
+        .h-time span.tag { color: var(--primary); }
+
+        /* =========================================
+           RESPONSIVE PRESETS
+           ========================================= */
+        @media (max-width: 768px) {
+            .dashboard { grid-template-columns: 1fr; }
+            .profile-card { position: static; }
+            .hero-title { font-size: 32px; }
+            .sidebar { width: 85%; }
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            width: 20px; height: 20px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff;
+            border-radius: 50%; animation: spin 0.8s linear infinite; display: none;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading .spinner { display: block; }
+        .loading i { display: none; }
+
+    </style>
+</head>
+<body data-theme="light">
+
+    <!-- Overlay & Sidebar -->
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div class="sidebar" id="userSidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-title">历史记录</div>
+            <button class="icon-btn" onclick="toggleSidebar()"><i class="ri-close-line"></i></button>
+        </div>
+        <div class="history-list" id="historyList">
+            <!-- Items injected by JS -->
+            <div style="text-align:center; color:var(--text-muted); padding:20px; font-size:13px;">暂无记录</div>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header>
+            <div class="logo"><i class="ri-eye-2-line"></i> 灵视 INSIGHT</div>
+            <div class="header-actions">
+                <button class="icon-btn" onclick="toggleTheme()" title="切换主题"><i class="ri-sun-line" id="themeIcon"></i></button>
+                <button class="icon-btn" onclick="toggleSidebar()" title="用户中心"><i class="ri-user-3-line"></i></button>
+            </div>
+        </header>
+
+        <!-- Search / Hero -->
+        <section class="hero-section" id="heroSection">
+            <div class="hero-title">AI 驱动的账号透视</div>
+            <div class="hero-subtitle">输入快手号或作品链接，DeepSeek 核心为您深度剖析。</div>
+            
+            <div class="search-box">
+                <input type="text" class="search-input" id="targetId" placeholder="请输入快手号 / 数字ID...">
+                <button class="search-btn" onclick="startAnalysis()" id="searchBtn">
+                    <i class="ri-search-line"></i>
+                    <div class="spinner"></div>
+                </button>
+            </div>
+
+            <div class="cookie-toggler" onclick="document.getElementById('cookiePanel').style.display = 'block'">+ 高级设置：自定义 Cookie</div>
+            <div id="cookiePanel">
+                <textarea class="cookie-textarea" id="cookieInput" placeholder="在此粘贴您的 Cookie (did=...; didv=...) 以获得更稳定的查询结果...&#10;环境变量中已配置默认 Cookie，此处输入将覆盖默认值。"></textarea>
+            </div>
+        </section>
+
+        <!-- Main Dashboard -->
+        <main class="dashboard" id="mainDashboard">
+            
+            <!-- Left: Profile Card -->
+            <div class="profile-card">
+                <img src="" alt="Avatar" class="avatar" id="p_avatar">
+                <div class="user-name" id="p_name">--</div>
+                <div class="user-id">ID: <span id="p_id">--</span></div>
+                
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <h3 id="s_fan">0</h3>
+                        <p>粉丝</p>
+                    </div>
+                    <div class="stat-item">
+                        <h3 id="s_photo">0</h3>
+                        <p>作品</p>
+                    </div>
+                    <div class="stat-item">
+                        <h3 id="s_follow">0</h3>
+                        <p>关注</p>
+                    </div>
+                </div>
+
+                <div class="user-bio" id="p_bio">暂无简介...</div>
+            </div>
+
+            <!-- Right: Analysis Terminal -->
+            <div class="analysis-panel">
+                <div class="panel-header">
+                    <div class="panel-title"><i class="ri-sparkling-fill" style="color:var(--primary)"></i> 深度分析报告</div>
+                    <div class="status-badge" id="aiStatus">等待分析...</div>
+                </div>
+                <!-- Markdown Content -->
+                <div class="markdown-content" id="aiOutput">
+                    <span style="color:var(--text-muted)">// 请在左侧输入 ID 并点击搜索以开始...</span>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        // ============================
+        // STATE & INIT
+        // ============================
+        const state = {
+            theme: localStorage.getItem('ks_theme') || 'light',
+            history: JSON.parse(localStorage.getItem('ks_history') || '[]'),
+            isAnalyzing: false
+        };
+
+        // Init Theme
+        setTheme(state.theme);
+        renderHistory();
+
+        // ============================
+        // THEME LOGIC
+        // ============================
+        function toggleTheme() {
+            const newTheme = state.theme === 'light' ? 'cyberpunk' : 'light';
+            setTheme(newTheme);
+        }
+
+        function setTheme(theme) {
+            state.theme = theme;
+            document.body.setAttribute('data-theme', theme);
+            localStorage.setItem('ks_theme', theme);
+            
+            const icon = document.getElementById('themeIcon');
+            icon.className = theme === 'light' ? 'ri-sun-line' : 'ri-moon-line';
+        }
+
+        function toggleSidebar() {
+            document.querySelector('.sidebar').classList.toggle('open');
+            document.querySelector('.sidebar-overlay').classList.toggle('open');
+        }
+
+        // ============================
+        // ANALYSIS LOGIC
+        // ============================
+        async function startAnalysis() {
+            if (state.isAnalyzing) return;
+            
+            const input = document.getElementById('targetId').value.trim();
+            const cookie = document.getElementById('cookieInput').value.trim();
+            
+            if (!input) return alert('请输入目标ID');
+
+            const btn = document.getElementById('searchBtn');
+            const dashboard = document.getElementById('mainDashboard');
+            
+            // UI Reset
+            btn.classList.add('loading');
+            state.isAnalyzing = true;
+            document.getElementById('aiOutput').innerHTML = '<span class="cursor"></span>';
+            document.getElementById('aiStatus').innerText = '正在获取数据...';
+            document.getElementById('aiStatus').classList.add('active');
+
+            try {
+                // 1. Fetch Profile
+                const profileResp = await fetch('/api/profile', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ targetId: input, cookies: cookie })
+                });
+
+                const profileResult = await profileResp.json();
+                
+                if (profileResult.status !== 200) {
+                    throw new Error(profileResult.error || '未找到用户');
+                }
+
+                // Parse Profile Body
+                let profileData;
+                try {
+                     const inner = JSON.parse(profileResult.data);
+                     profileData = inner.userProfile ? inner.userProfile.profile : inner.data.visionSearchUser.users[0];
+                     // Normalize data structure if needed, Kuaishou APIs vary
+                     if (inner.userProfile) {
+                         // Direct Profile API format
+                         updateProfileCard({
+                             name: inner.userProfile.profile.user_name,
+                             id: inner.userProfile.profile.user_id,
+                             avatar: inner.userProfile.profile.headurl,
+                             bio: inner.userProfile.profile.user_text,
+                             stats: inner.userProfile.ownerCount
+                         });
+                         profileData = inner.userProfile; // Save full for AI
+                     } else {
+                         // Fallback or Search format
+                         throw new Error('数据格式无法解析');
+                     }
+                } catch(e) {
+                     // Try best effort extraction if structure is different
+                    console.error(e);
+                    throw new Error('解析用户信息失败，可能是 Cookie 失效');
+                }
+
+                // Show Dashboard
+                document.querySelector('.hero-section').style.padding = '20px 20px'; // Shrink header
+                dashboard.style.display = 'grid';
+                
+                // Add to History
+                addToHistory(profileData.profile.user_name, profileData.profile.user_id, profileData.profile.headurl);
+
+                // 2. Start AI Stream
+                document.getElementById('aiStatus').innerText = 'AI 正在思考...';
+                
+                const aiResp = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ 
+                        profileData: {
+                            nickname: profileData.profile.user_name,
+                            bio: profileData.profile.user_text,
+                            stats: profileResult.data.length < 2000 ? JSON.parse(profileResult.data).userProfile.ownerCount : "详细数据过长已省略"
+                        } 
+                    })
+                });
+
+                const reader = aiResp.body.getReader();
+                const decoder = new TextDecoder();
+                let mdText = "";
+                let outputEl = document.getElementById('aiOutput');
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
+                    
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const dataStr = line.slice(6);
+                            if (dataStr === '[DONE]') continue;
+                            
+                            try {
+                                const dataObj = JSON.parse(dataStr);
+                                const content = dataObj.choices[0].delta.content || "";
+                                mdText += content;
+                                outputEl.innerHTML = marked.parse(mdText) + '<span class="cursor"></span>';
+                                // Auto scroll
+                                // outputEl.scrollTop = outputEl.scrollHeight;
+                            } catch (e) {}
+                        }
+                    }
+                }
+                
+                document.getElementById('aiStatus').innerText = '分析完成';
+                document.getElementById('aiStatus').classList.remove('active');
+                document.querySelector('.cursor').style.display = 'none';
+
+            } catch (err) {
+                alert('出错了: ' + err.message);
+                document.getElementById('aiStatus').innerText = '错误';
+            } finally {
+                btn.classList.remove('loading');
+                state.isAnalyzing = false;
+            }
+        }
+
+        // ============================
+        // UI HELPERS
+        // ============================
+        function updateProfileCard(data) {
+            document.getElementById('p_name').innerText = data.name;
+            document.getElementById('p_id').innerText = data.id;
+            document.getElementById('p_avatar').src = data.avatar;
+            document.getElementById('p_bio').innerText = data.bio || '无简介';
+            
+            document.getElementById('s_fan').innerText = formatNum(data.stats.fan);
+            document.getElementById('s_photo').innerText = formatNum(data.stats.photo);
+            document.getElementById('s_follow').innerText = formatNum(data.stats.follow);
+        }
+
+        function formatNum(num) {
+            if (num > 10000) return (num/10000).toFixed(1) + 'w';
+            return num;
+        }
+
+        function addToHistory(name, id, avatar) {
+            // Remove dupe
+            state.history = state.history.filter(i => i.id !== id);
+            // Add new
+            state.history.unshift({ name, id, avatar, time: new Date().toLocaleTimeString() });
+            // Limit 10
+            if (state.history.length > 10) state.history.pop();
+            
+            localStorage.setItem('ks_history', JSON.stringify(state.history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('historyList');
+            if (state.history.length === 0) {
+                container.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:20px; font-size:13px;">暂无记录</div>';
+                return;
+            }
+            
+            container.innerHTML = state.history.map(item => `
+                <div class="history-item" onclick="loadHistory('${item.id}')">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <img src="${item.avatar}" style="width:30px; height:30px; border-radius:50%;">
+                        <div style="flex:1;">
+                            <div class="h-name">${item.name}</div>
+                            <div class="h-time">
+                                <span>ID: ${item.id}</span>
+                                <span class="tag">${item.time}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadHistory(id) {
+            document.getElementById('targetId').value = id;
+            toggleSidebar();
+            startAnalysis();
+        }
+
+    </script>
+</body>
+</html>

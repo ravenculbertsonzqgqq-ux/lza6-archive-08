@@ -1,0 +1,59 @@
+{
+  "version": "3.3.0",
+  "date": "2026-12-02",
+  "baseline": "v3.2.1 (abc8a7d)",
+  "scope": "F0 risk profile / F2 my-ip source chain / F3 ipwho fields / F4 WebRTC leak test / F5 six-section panel + review-tail fixes",
+  "unit": {
+    "command": "npm run test:coverage",
+    "tests": 113,
+    "files": 8,
+    "coverage": {
+      "lines": 99.19,
+      "functions": 97.84,
+      "branches": 86.08,
+      "thresholds": "90/90/80"
+    }
+  },
+  "e2e": {
+    "command": "BASE_URL=http://localhost:4173 node .verify/verify-ui.mjs",
+    "assertions": 97,
+    "new": [
+      "风险画像块渲染（分级或明确说明）",
+      "类型矩阵固定 10 项 flag",
+      "风险画像呈现信任分或明确不可用",
+      "注册源不可达时不弹出错误提示（第 10 节正对照 + 有界负向轮询）",
+      "泄漏检测结算并给出结论（结果或明确不可用态）",
+      "DNS 泄漏明确标注不可用（无后端不凑数）",
+      "泄漏检测不弹出错误提示"
+    ]
+  },
+  "build": {
+    "command": "npm run build",
+    "initial_js_gzip_kb": 104.95,
+    "map_chunk_gzip_kb": 45.77,
+    "css_kb": 14.59
+  },
+  "seo": { "command": "node .verify/seo-check.mjs", "assertions": "16/16" },
+  "release": {
+    "commit": "a742061",
+    "ci_run": "46855119092 (5/5, Ubuntu e2e 97/97)",
+    "deploy_run": "46855068996",
+    "online_check": "9/9",
+    "tag": "v3.3.0",
+    "url": "https://github.com/lza6/IPcoonfig/releases/tag/v3.3.0"
+  },
+  "data_sources_probed": {
+    "ipify": "200 + ACAO *",
+    "ipapi.is": "200 + ACAO *",
+    "ipwho.is": "200 + ACAO *",
+    "antping ipv4": "200 + ACAO *",
+    "ipapi.co": "CORS 回显但实测限流（保留为末端兜底，限流响应按失败处理）",
+    "myip.com/seeip/ip.sb": "无 CORS 或 403，不采纳"
+  },
+  "fixes": [
+    "registry: abuse 角色 vcard 无 email → 递归子实体用例（变异验证杀死 if(em) 守卫变异）",
+    "E2E 底图切换：测量前 scrollIntoView（风险画像加高面板后的坐标点击缺陷）",
+    "E2E 第 10 节：8.8.8.8 同 IP 正对照 + 有界负向轮询 + 无错误提示断言",
+    "seo-check-result.json 相对路径（不泄露本机路径）"
+  ]
+}

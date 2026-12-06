@@ -1,0 +1,32 @@
+# APK 与解包产物（不分发受版权文件）
+*.apk
+apk_extract/
+apktool_out/
+apktool_full/
+jadx_out/
+
+# 上游源码（git clone 获取）
+upstream-ptc/
+
+# 运行期数据：节点清单含 ssh 凭据，日志含真实出口
+out/
+out_test/
+recon/
+data/
+data10/
+datajp/
+data_verify/
+*_verify.config
+client.config
+proxies*.txt
+*.state.json
+
+# 二进制
+ConsoleClient
+ConsoleClient.exe
+*.exe
+__pycache__/
+*.pyc
+
+# 报告原件（docs/ 下为脱敏版）
+逆向报告.md

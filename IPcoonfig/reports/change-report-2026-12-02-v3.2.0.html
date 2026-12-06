@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IPcoonfig v3.2.0 变更报告 · 2026-12-02</title>
+<style>
+  :root {
+    --bg: #f5f1e8; --panel: #fffdf7; --ink: #1c241f; --muted: #5f665d;
+    --line: #d8d2c4; --accent: #c2410c; --good: #166534; --bad: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px 20px 80px; background: var(--bg); color: var(--ink);
+    font: 16px/1.65 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 20px; margin: 38px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .sub { color: var(--muted); margin: 0 0 26px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 6px; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #efe9dc; font-weight: 600; }
+  code { background: #ece6d8; padding: 1px 5px; border-radius: 4px; font-size: 13.5px; }
+  pre { background: #182019; color: #e7e2d6; padding: 16px; border-radius: 8px; overflow-x: auto; line-height: 1.5; font-size: 13px; }
+  .ok { color: var(--good); font-weight: 600; }
+  .warn { color: var(--bad); font-weight: 600; }
+  .quiz-q { margin: 16px 0 4px; font-weight: 600; }
+  .quiz-a { color: var(--muted); margin: 0 0 2px; }
+  ul { margin: 6px 0 6px 22px; padding: 0; }
+  .tag { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 0 9px; margin-right: 6px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>IPcoonfig v3.2.0 — 注册信息、面板分区与多源归属对照</h1>
+  <p class="sub">2026-12-02 · 参考计划 Phase B 批次 2/3 交付（v3.2.0 交付基线 67 单测 / 88 E2E）· <span class="tag">v3.2.1 修复后基线 74 单测 / 90 E2E</span><span class="tag">CI 5/5</span><span class="tag">线上 7/7</span></p>
+
+  <h2>1. 为什么做</h2>
+  <div class="panel">
+    <p>根目录参考计划《Implementation Batches》定义了 Phase B 四个 P1 批次：批次 1（Net.Coffee 风险画像）已在 v3.1.0 随双主源落地；批次 2（RDAP + RIPEstat 注册信息）与批次 3（六段式面板 + ipwho 剩余字段 + 多源归属对照）此前从未实施。本轮按计划自身「1-3 相互独立、4 在其后」的依赖建议交付批次 2/3，批次 4（源表化/五态状态机）另行发布以避免两次重构（D32/D33）。</p>
+    <p>前置事实：参考计划 Evidence Ledger 记录的 RDAP 可用性（IANA bootstrap / ARIN / RIPEstat 200 + ACAO）在本轮动手前全部重测（含 APNIC 与 IPv6 bootstrap），四个端点均 200 + <code>Access-Control-Allow-Origin: *</code>，纯前端直连可行。</p>
+  </div>
+
+  <h2>2. 关键决策</h2>
+  <table>
+    <tr><th>#</th><th>决策</th><th>理由</th></tr>
+    <tr><td>D31</td><td>注册信息用 IANA bootstrap + 五大 RIR RDAP + RIPEstat，全失败静默隐藏</td><td>RFC 9083 是注册信息标准；bootstrap 免硬编码 RIR 网段表（会过期）；增强查询不得阻塞或污染主结果</td></tr>
+    <tr><td>D32</td><td>面板分区采用地理/网络/注册/安全矩阵/降级说明五组，不引入源注册表/五态状态机</td><td>最小改动提升信息密度；源表化（批次 4）留待单独发布，遵循计划「避免两次重构」的依赖建议</td></tr>
+    <tr><td>D33</td><td>v3.2.0 minor 发布；批次 4 另行发布</td><td>新功能按语义化版本走 minor；架构重构与功能增量分开提交/回滚</td></tr>
+    <tr><td>A6 遗留修复</td><td>E2E <code>clickAt</code> 统一先 <code>scrollIntoView</code></td><td>注册信息块异步加载推高面板后，视口外元素按坐标点击落空——实测两次 88/88 中出现一次 87/88，属测试基建缺陷而非产品缺陷，按「测试基建也是被测对象」修复</td></tr>
+  </table>
+
+  <h2>3. 做了什么</h2>
+  <ul>
+    <li><b>注册信息模块</b>（新 <code>src/lib/registry.ts</code>）：IANA bootstrap（ipv4/ipv6，进程内缓存 + 失败不缓存）→ CIDR bigint 范围最长前缀匹配定位 RIR → RDAP（handle/name/startAddress/endAddress/status/entities 递归 vcard 提取 abuse email）与 RIPEstat <code>prefix-overview</code>（origin ASN + holder）并行；任一成功即展示，全失败返回 null 静默。</li>
+    <li><b>面板分区</b>：结果面板拆为 地理信息 / 网络信息 / 注册信息 / 安全矩阵 / 降级说明 五组（<code>.section-label</code>），替代单卡片平铺。</li>
+    <li><b>多源归属对照</b>：<code>mergePrimary</code> 记录各源国家标注（<code>IpInfo.sources</code>），antping 与 ip.net.coffee 不一致时并列展示。</li>
+    <li><b>ipwho.is 剩余字段</b>：兜底路径消费所在洲 / 旗帜 emoji / IANA 时区。</li>
+    <li><b>测试补强</b>：<code>registry.test.ts</code> 11 项；<code>ipQuery.test.ts</code> 按 v3.1.4 独立审查（R1/R2/S1-S6）补齐 8 项修复（mixed isp 恒真、续签边界、驱逐上下限、非 2xx 不缓存、inflight 单飞、业务码非 200、geo 精度排序、token 异常分支）。</li>
+    <li><b>E2E</b>：新增 3 条真实网络断言（注册信息块加载、ARIN 内容、多源归属对照）；<code>clickAt</code> 加 scrollIntoView、复制 aria-live 断言改轮询。</li>
+    <li><b>文档与隐私</b>：README 数据源表/环境要求/隐私披露、页脚外发披露补 IANA/RDAP/RIPEstat；台账数字全面同步。</li>
+  </ul>
+
+  <h2>4. 链路图</h2>
+<pre>注册信息增强链（不阻塞主结果）
+  App.runQuery(target)
+    ├─ queryIp(target) → info 渲染（主链路，既有）
+    ├─ seq = ++querySeq（单调守卫）
+    └─ queryRegistry(result.ip).then(r => seq===querySeq && (registry = r))
+         ├─ loadBootstrap(ipv6?)  [进程内单飞缓存；失败不缓存]
+         │    └─ IANA ipv4/ipv6.json → 每个 RIR 的 CIDR 列表 → bigint [start,end]
+         ├─ pickService(ipBig)  [最长前缀：range 最窄者]
+         ├─ Promise.allSettled([
+         │    fetchRDAP(base, ip)      → handle/name/range/status/entities→vcard abuse email
+         │    fetchOriginAsns(ip)      → stat.ripe.net prefix-overview → asns[{asn,holder}]
+         │  ])
+         └─ 两者全败 → null（面板不显示注册块）</pre>
+
+  <h2>5. 验证证据（2026-12-02 实测）</h2>
+  <table>
+    <tr><th>项</th><th>命令 / run</th><th>结果</th></tr>
+    <tr><td>数据源 CORS</td><td><code>curl -H "Origin: https://lza6.github.io"</code> ×4</td><td class="ok">IANA bootstrap / ARIN / APNIC / RIPEstat 均 200 + ACAO <code>*</code></td></tr>
+    <tr><td>单元/夹具</td><td><code>npm run test:coverage</code></td><td class="ok">74/74（5 文件）；lines 98.40% / functions 97.14% / branches 83.94%（阈值 90/90/80；v3.2.1 复测）</td></tr>
+    <tr><td>Lint / 类型</td><td><code>npm run lint</code> / <code>npm run typecheck</code></td><td class="ok">全绿</td></tr>
+    <tr><td>构建</td><td><code>npm run build</code></td><td class="ok">绿；index-BzPgvuaD.js 271.64 kB / gzip 100.88 kB（v3.2.1）；CSS 14.28 kB</td></tr>
+    <tr><td>E2E（本地 preview，v3.2.1）</td><td><code>BASE_URL=http://localhost:4173 node .verify/verify-ui.mjs</code></td><td class="ok">90/90（新增注册源被拦截降级静默 2 条 PASS）</td></tr>
+    <tr><td>E2E（本地 dev，连跑×2）</td><td><code>node .verify/verify-ui.mjs</code></td><td class="ok">88/88 ×2（首轮修复前出现一次 87/88，根因 clickAt 视口外点击，已修）</td></tr>
+    <tr><td>E2E 注册信息实测</td><td>同上 result.json</td><td class="ok">ARIN：GOGL · NET-8-8-8-0-2 · 8.8.8.0–8.8.8.255 · AS15169 GOOGLE · network-abuse@google.com</td></tr>
+    <tr><td>多源对照实测</td><td>同上</td><td class="ok">antping：中国 / ip.net.coffee：United States</td></tr>
+    <tr><td>SEO 构建产物</td><td><code>node .verify/seo-check.mjs</code></td><td class="ok">16/16</td></tr>
+    <tr><td>CI 五 job</td><td>run 46768349166（50904d2）</td><td class="ok">5/5 success；Ubuntu e2e 88/88（注册信息断言跨平台通过）</td></tr>
+    <tr><td>部署</td><td>Pages run 46768347946 / 回填 46768815402</td><td class="ok">均 success</td></tr>
+    <tr><td>线上</td><td><code>node .verify/online-check.mjs</code></td><td class="ok">7/7</td></tr>
+    <tr><td>Release</td><td><code>gh release view v3.2.1</code></td><td class="ok">tag v3.2.1 = abc8a7d（v3.2.0 = 50904d2）</td></tr>
+  </table>
+
+  <h2>6. 审查闭环</h2>
+  <table>
+    <tr><th>轮次</th><th>结论</th><th>处置</th></tr>
+    <tr><td>v3.1.4 增量（第 1 轮）</td><td class="warn">Request Changes</td><td>2 Required：mixed <code>isp</code> 断言恒真（两 mock 同值）、&lt;300s 续签用例 exp=now+100 未锁阈值边界；4 Suggestions：驱逐只锁上限、非 2xx 不缓存未锁、inflight 单飞未覆盖、业务码/geo 排序/token 异常分支未覆盖——全部修复并复验</td></tr>
+    <tr><td>v3.2.0 增量（第 2 轮）</td><td class="warn">Request Changes</td><td>3 Required 全部成立并修复（v3.2.1）：R1 E2E 降级路径无断言 → CDP 屏蔽 7 个注册域名后断言主结果完整 + 注册块静默；R2 abuse 递归零覆盖 → RIPE 嵌套 fixture（含 vcard 无 email 继续递归分支）；R3 多源对照把「中国 vs China」判为差异 → 改按国家代码归一判定并抽为纯函数。4 Suggestion（S1 零请求断言 / S2 并发单飞 / S3 无 email 分支 / S4 IPv4 边界）同样修复；另采纳 explorer 3 项（sourceapp 归因、settle() 布局稳定、瓦片断言改 DOM 挂载语义）</td></tr>
+  </table>
+
+  <h2>7. 风险与回滚</h2>
+  <ul>
+    <li>回滚点：v3.1.4（<code>d9d8379</code>）；v3.2.1 回滚点为 v3.2.0（<code>3fe3d53</code>）。<code>git revert &lt;bad-sha&gt; &amp;&amp; git push origin main</code>，或 Actions 手动 Deploy 指定 ref。</li>
+    <li>注册信息是增强查询：RDAP/RIPEstat 挂掉时该块静默隐藏，主查询不受影响（E2E 若两块都挂会红，不会假绿）。</li>
+    <li>新建模块的失败路径（bootstrap 失败重试、部分失败、全失败、缓存命中）均有单测钉住。</li>
+  </ul>
+
+  <h2>8. 已知限制</h2>
+  <ul>
+    <li>RIR 长尾 CORS 不可靠时该块隐藏（主要 RIR 已实测放行）；RDAP/RIPEstat 数据随注册局与 BGP 状态变化，非稳定契约。</li>
+    <li>Safari / Firefox 与真机未复测（沿用 known-issues）；E2E 的注册信息断言依赖外网（与主查询同等强度）。</li>
+    <li>批次 4（源表化/五态状态机/全局超时预算/源健康可见化）未执行，已在 workflow_status 登记细化方案，按 D33 单独发布。</li>
+  </ul>
+
+  <h2>9. 测验（自测记录 13/13，通过标准 ≥80%）</h2>
+  <div class="quiz-q">Q1（选择）为什么注册信息查询要独立于主查询链路、失败静默？</div>
+  <p class="quiz-a">A. 注册信息是增强项：RDAP/RIPEstat 任一失败都不应影响归属查询结果。独立异步触发 + <code>seq===querySeq</code> 守卫保证旧响应不覆盖新查询；全失败返回 null，面板直接不渲染该块。</p>
+
+  <div class="quiz-q">Q2（简答）IANA bootstrap 的最长前缀匹配解决什么问题？</div>
+  <p class="quiz-a">A. bootstrap 只给每 RIR 的网段列表（且可能重叠，如 /8 与更细的 /24），必须把目标 IP 转 bigint 后选「覆盖目标且 range 最窄」的服务，等价于最长前缀匹配，避免把 8.8.8.8 错判给持有 8.0.0.0/8 更大块的注册局。</p>
+
+  <div class="quiz-q">Q3（判断）RDAP 查询失败应该让整个查询报错提示用户。</div>
+  <p class="quiz-a">A. 错。注册信息是增强项，失败静默隐藏；只有主数据源（antping/netcoffee/ipwho/ip-api/qqwry）全挂才允许整链报错。</p>
+
+  <div class="quiz-q">Q4（选择）「多源归属」对照行在什么条件下显示？</div>
+  <p class="quiz-a">A. 仅当 <code>info.sources</code> 存在 ≥2 条且各源国家标注不同（<code>diverseSources</code> 用 Set 去重后 size≥2）——两源一致时不制造噪音。</p>
+
+  <div class="quiz-q">Q5（简答）v3.1.4 审查为什么判定 mixed 的 <code>expect(info.isp).toBe("Hetzner")</code> 恒真？</div>
+  <p class="quiz-a">A. ipwho mock 的 <code>connection.isp</code> 与 ip-api mock 的 <code>isp</code> 同为 "Hetzner"，无论 <code>merged.isp ||= second.isp</code> 执行与否结果都是 "Hetzner"，断言零证伪力。修复：ip-api 改 "Hetzner-API"，并补「首源缺 isp 由次源补空」用例锁补空方向。</p>
+
+  <div class="quiz-q">Q6（判断）E2E 的 clickAt 直接按 getBoundingClientRect 坐标点击即可，无需滚动。</div>
+  <p class="quiz-a">A. 错。注册信息块异步加载会推高面板，把下方按钮推出视口，CDP 点击落在视口外不触发；本轮实测 87/88 的失败即此因。clickAt 已统一先 <code>scrollIntoView({block:'center'})</code>。</p>
+
+  <div class="quiz-q">Q7（选择）RIR 名称如何识别？</div>
+  <p class="quiz-a">A. 从 bootstrap 返回的 base URL 字符串提取：<code>rdap.db.ripe.net</code> 特判为 RIPE NCC，arin/apnic/afrinic/lacnic 直接映射；无法识别时显示 "RDAP"。</p>
+
+  <div class="quiz-q">Q8（简答）批次 4（源表化/五态状态机）为什么本轮不执行？</div>
+  <p class="quiz-a">A. 参考计划自身建议批次 4 在 1-3 之后（避免两次重构）；且它是行为保持型架构重构（源注册表、五态状态机、全局超时预算），与功能增量分开提交/发布才能独立回滚（D32/D33）。已在 workflow_status 登记细化方案，发布号 v3.3.0。</p>
+
+  <div class="quiz-q">Q9（判断）注册信息 E2E 断言在 CI Ubuntu 上会因外网差异假红。</div>
+  <p class="quiz-a">A. 错。CI run 46768349166 的 Ubuntu e2e job 实跑 88/88 通过——注册信息断言与主查询同样走真实外网，runner 网络可达 IANA/RDAP/RIPEstat。</p>
+
+  <div class="quiz-q">Q10（简答）发布顺序与回滚点？</div>
+  <p class="quiz-a">A. 提交 50904d2（功能+台账）→ CI 46768349166 5/5 → 部署 46768347946 → 线上 7/7 → tag v3.2.0 + release → 回填 f1d4580（部署 46768815402）。回滚点 <code>d9d8379</code>（v3.1.4）。</p>
+
+  <div class="quiz-q">Q11（简答）多源归属对照为什么不能按国名字符串判差异？</div>
+  <p class="quiz-a">A. antping 的 country 恒为中文「中国」，ip.net.coffee 返回英文（"China" / "United States"）——同一国家两种语言被判为「标注冲突」，国内任意 IP 都会出现无意义对照行。修复：sources 记录国家代码（antping 恒 <code>CN</code>，netcoffee 取响应 <code>countryCode</code> 归一为大写比较），判定只看 code；缺 code 时保守不显示（无法证明差异）。8.8.8.8 的 CN vs US 是真实差异，对照行保留。</p>
+
+  <div class="quiz-q">Q12（简答）注册信息「全失败静默」的产品契约在 E2E 层如何锁定？</div>
+  <p class="quiz-a">A. CDP <code>Network.setBlockedURLs</code> 屏蔽 IANA bootstrap / 五大 RIR RDAP / RIPEstat 共 7 个域名，再发起一次真实查询（1.1.1.1）：断言主结果信息行 ≥3（查询链路不受伤）且 <code>.registry-block</code> 不存在（增强块静默消失）。与前面的成功路径断言组合，契约两端都被真实网络行为锁定；断言失败只会发生在产品真的渲染了空注册块或主结果缺行时。</p>
+
+  <div class="quiz-q">Q13（判断）ARIN 真实响应里 abuse 联系人在顶层，所以「递归提取」用现有 fixture 就能覆盖。</div>
+  <p class="quiz-a">A. 错。这正是 R2 的内容：顶层 fixture 永远走不到 <code>ent.entities</code> 递归分支，删掉递归代码 11 项测试仍全绿。真实 RIPE/APNIC 的 abuse 常嵌在 registrant 的 entities 下；修复补了嵌套 fixture，并顺带覆盖「vcard 有 fn 但无 email 时继续递归找下一个」的分支。</p>
+
+  <p style="margin-top:18px"><b>自测记录</b>：13 题全对（13/13）。关键边界（增强查询静默语义、bigint 最长前缀、断言证伪力、视口外点击、国家代码归一判定、CDP 域名拦截、发布纪律）均能复述并对应到代码行与运行证据。</p>
+</main>
+</body>
+</html>

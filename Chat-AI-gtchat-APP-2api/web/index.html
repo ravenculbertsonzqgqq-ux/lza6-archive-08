@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chat AI 2API · Demo</title>
+<style>
+  :root{
+    --bg:#0b0f16; --panel:#121826; --panel2:#161e2e; --line:#243044;
+    --fg:#e6edf7; --muted:#8b9bb4; --accent:#4f8cff; --ok:#2ecc8f; --warn:#f5a524; --err:#ff5d5d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.65 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--fg)}
+  header{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{font-size:15px;margin:0;font-weight:600;letter-spacing:.3px}
+  header .tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
+  .wrap{display:grid;grid-template-columns:1fr 320px;gap:0;height:calc(100vh - 53px)}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr;height:auto}}
+  main{display:flex;flex-direction:column;min-height:0}
+  #log{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px}
+  .msg{max-width:min(760px,92%);padding:11px 14px;border-radius:12px;white-space:pre-wrap;word-break:break-word}
+  .me{align-self:flex-end;background:#1d4ed8;color:#fff}
+  .ai{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}
+  .ai.pending{color:var(--muted)}
+  .meta{font-size:11px;color:var(--muted);margin-top:6px}
+  form{display:flex;gap:10px;padding:14px 20px;border-top:1px solid var(--line);background:var(--panel)}
+  textarea{flex:1;resize:none;height:52px;background:var(--panel2);color:var(--fg);border:1px solid var(--line);
+           border-radius:10px;padding:9px 12px;font:inherit;outline:none}
+  textarea:focus{border-color:var(--accent)}
+  button{background:var(--accent);color:#fff;border:0;border-radius:10px;padding:0 20px;font:inherit;font-weight:600;cursor:pointer}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  aside{border-left:1px solid var(--line);background:var(--panel);padding:16px;overflow-y:auto}
+  aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:18px 0 8px}
+  aside h2:first-child{margin-top:0}
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed #1d2635;font-size:13px}
+  .kv span:first-child{color:var(--muted)}
+  .code{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;
+        font:12px/1.5 ui-monospace,Consolas,monospace;color:#b9c8de;white-space:pre-wrap;word-break:break-all}
+  .dot{width:7px;height:7px;border-radius:99px;display:inline-block;margin-right:6px}
+  .ok{background:var(--ok)} .err{background:var(--err)} .warn{background:var(--warn)}
+  label{font-size:12px;color:var(--muted);display:block;margin:10px 0 4px}
+  input[type=text],select{width:100%;background:var(--panel2);color:var(--fg);border:1px solid var(--line);
+        border-radius:8px;padding:7px 10px;font:inherit}
+</style>
+</head>
+<body>
+<header>
+  <h1>Chat AI · 2API Demo</h1>
+  <span class="tag">com.chat.gtp v2.9.9</span>
+  <span class="tag" id="hdr-status"><span class="dot warn"></span>连接中…</span>
+</header>
+
+<div class="wrap">
+  <main>
+    <div id="log"></div>
+    <form id="f">
+      <textarea id="input" placeholder="输入消息…（Enter 发送，Shift+Enter 换行）"></textarea>
+      <button id="send" type="submit">发送</button>
+    </form>
+  </main>
+
+  <aside>
+    <h2>号池 / 上游</h2>
+    <div id="poolbox"><div class="kv"><span>状态</span><span>加载中</span></div></div>
+
+    <h2>请求设置</h2>
+    <label>System prompt</label>
+    <input type="text" id="system" value="You are a helpful assistant." />
+    <label>Gateway key（若已启用）</label>
+    <input type="text" id="key" placeholder="留空则不发送" />
+
+    <h2>本轮统计</h2>
+    <div class="kv"><span>请求数</span><span id="s-req">0</span></div>
+    <div class="kv"><span>成功 / 失败</span><span id="s-ok">0 / 0</span></div>
+    <div class="kv"><span>首字延迟</span><span id="s-ttfb">-</span></div>
+    <div class="kv"><span>总耗时</span><span id="s-dur">-</span></div>
+    <div class="kv"><span>字符数</span><span id="s-chars">0</span></div>
+
+    <h2>调用方式</h2>
+    <div class="code">POST /v1/chat/completions
+Authorization: Bearer &lt;key&gt;
+Content-Type: application/json
+
+{
+  "model": "gtchat-standard",
+  "stream": true,
+  "messages": [
+    {"role":"user","content":"你好"}
+  ]
+}</div>
+  </aside>
+</div>
+
+<script>
+const logEl = document.getElementById('log');
+const form = document.getElementById('f');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const stat = {req:0, ok:0, fail:0};
+
+let history = [];
+
+function el(cls, text) {
+  const d = document.createElement('div');
+  d.className = cls;
+  if (text !== undefined) d.textContent = text;
+  return d;
+}
+
+function authHeaders() {
+  const key = document.getElementById('key').value.trim();
+  const h = {'Content-Type': 'application/json'};
+  if (key) h['Authorization'] = 'Bearer ' + key;
+  return h;
+}
+
+async function refreshPool() {
+  const box = document.getElementById('poolbox');
+  try {
+    const r = await fetch('/healthz');
+    const d = await r.json();
+    const up = d.ok ? 'ok' : 'err';
+    box.innerHTML = `
+      <div class="kv"><span>上游</span><span>${d.upstream.replace(/^https?:\/\//,'')}</span></div>
+      <div class="kv"><span>账号数</span><span>${d.accounts}</span></div>
+      <div class="kv"><span>bot 槽位</span><span>${d.bots}</span></div>
+      <div class="kv"><span>在途请求</span><span>${d.inflight}</span></div>`;
+    const st = document.getElementById('hdr-status');
+    st.innerHTML = `<span class="dot ${up}"></span>号池 ${d.accounts}`;
+  } catch (e) {
+    box.innerHTML = `<div class="kv"><span>状态</span><span style="color:var(--err)">网关不可达</span></div>`;
+  }
+}
+
+function fmt(ms) { return ms < 1000 ? Math.round(ms) + ' ms' : (ms/1000).toFixed(2) + ' s'; }
+
+form.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  sendBtn.disabled = true;
+
+  logEl.appendChild(el('msg me', text));
+  const bubble = el('msg ai pending', '▌');
+  logEl.appendChild(bubble);
+  logEl.scrollTop = logEl.scrollHeight;
+
+  history.push({role: 'user', content: text});
+  const system = document.getElementById('system').value.trim() || 'You are a helpful assistant.';
+  const messages = [{role: 'system', content: system}, ...history];
+
+  stat.req++;
+  const t0 = performance.now();
+  let ttfb = null, acc = '';
+
+  try {
+    const resp = await fetch('/v1/chat/completions', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({model: 'gtchat-standard', stream: true, messages}),
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status + ' ' + (await resp.text()).slice(0, 200));
+
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder('utf-8');
+    let buf = '';
+    for (;;) {
+      const {value, done} = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, {stream: true});
+      let idx;
+      while ((idx = buf.indexOf('\n\n')) !== -1) {
+        const line = buf.slice(0, idx).trim();
+        buf = buf.slice(idx + 2);
+        if (!line.startsWith('data:')) continue;
+        const payload = line.slice(5).trim();
+        if (payload === '[DONE]') continue;
+        let obj;
+        try { obj = JSON.parse(payload); } catch { continue; }
+        if (obj.error) throw new Error(obj.error.message || 'upstream error');
+        const delta = obj.choices?.[0]?.delta?.content;
+        if (delta) {
+          if (ttfb === null) ttfb = performance.now() - t0;
+          acc += delta;
+          bubble.classList.remove('pending');
+          bubble.textContent = acc;
+          logEl.scrollTop = logEl.scrollHeight;
+        }
+      }
+    }
+    stat.ok++;
+    bubble.classList.remove('pending');
+    bubble.textContent = acc || '(空响应)';
+    const meta = el('meta', `首字 ${ttfb === null ? '-' : fmt(ttfb)} · 总耗时 ${fmt(performance.now() - t0)} · ${acc.length} 字符`);
+    bubble.appendChild(meta);
+    history.push({role: 'assistant', content: acc});
+  } catch (e) {
+    stat.fail++;
+    bubble.classList.remove('pending');
+    bubble.textContent = '错流：' + e.message;
+    bubble.style.color = 'var(--err)';
+  } finally {
+    sendBtn.disabled = false;
+    input.focus();
+    document.getElementById('s-req').textContent = stat.req;
+    document.getElementById('s-ok').textContent = `${stat.ok} / ${stat.fail}`;
+    document.getElementById('s-ttfb').textContent = ttfb === null ? '-' : fmt(ttfb);
+    document.getElementById('s-dur').textContent = fmt(performance.now() - t0);
+    document.getElementById('s-chars').textContent = acc.length;
+    refreshPool();
+  }
+});
+
+input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+});
+
+refreshPool();
+setInterval(refreshPool, 15000);
+</script>
+</body>
+</html>

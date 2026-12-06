@@ -1,0 +1,82 @@
+[
+  {
+    "name": "dist/index.html 存在",
+    "ok": true,
+    "detail": "dist/index.html"
+  },
+  {
+    "name": "构建产物含静态 SEO 壳",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "静态壳含 H1 关键词",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "静态壳含 FAQ 条目",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "canonical 指向站点根",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "og:image 绝对地址",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "twitter card 已配置",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "robots meta 允许索引",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "JSON-LD 可解析",
+    "ok": true,
+    "detail": "found script"
+  },
+  {
+    "name": "JSON-LD 含 WebApplication",
+    "ok": true,
+    "detail": "WebApplication,FAQPage"
+  },
+  {
+    "name": "JSON-LD 含 FAQPage",
+    "ok": true,
+    "detail": "WebApplication,FAQPage"
+  },
+  {
+    "name": "JSON-LD FAQ 条目 ≥ 4",
+    "ok": true,
+    "detail": "items=6"
+  },
+  {
+    "name": "dist/sitemap.xml 存在",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "sitemap 含站点 URL",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "dist/og.png 存在",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "og.png 为 1200×630 PNG",
+    "ok": true,
+    "detail": "1200x630"
+  }
+]

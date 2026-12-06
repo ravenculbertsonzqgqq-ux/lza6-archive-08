@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IPcoonfig v3.4.0 变更报告 · 2026-12-02</title>
+<style>
+  :root {
+    --bg: #f5f1e8; --panel: #fffdf7; --ink: #1c241f; --muted: #5f665d;
+    --line: #d8d2c4; --accent: #c2410c; --good: #166534; --bad: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px 20px 80px; background: var(--bg); color: var(--ink);
+    font: 16px/1.65 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 20px; margin: 38px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .sub { color: var(--muted); margin: 0 0 26px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 6px; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #efe9dc; font-weight: 600; }
+  code { background: #ece6d8; padding: 1px 5px; border-radius: 4px; font-size: 13.5px; }
+  pre { background: #182019; color: #e7e2d6; padding: 16px; border-radius: 8px; overflow-x: auto; line-height: 1.5; font-size: 13px; }
+  .ok { color: var(--good); font-weight: 600; }
+  .warn { color: var(--bad); font-weight: 600; }
+  .quiz-q { margin: 16px 0 4px; font-weight: 600; }
+  .quiz-a { color: var(--muted); margin: 0 0 2px; }
+  ul { margin: 6px 0 6px 22px; padding: 0; }
+  .tag { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 0 9px; margin-right: 6px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+
+  <h1>IPcoonfig v3.4.0 — 源健康面板、足迹地图、报告导出与预算/一致语义修正</h1>
+  <p class="sub">2026-12-02 · 基线 v3.3.0 (a742061) · 发布 tag v3.4.0 = 5c9d313 · <span class="tag">F6</span><span class="tag">F7</span><span class="tag">F8</span><span class="tag">审查 R1-R5</span><span class="tag">explorer #1/#8</span></p>
+
+  <h2>1. 为什么做</h2>
+  <div class="panel">
+    <ul>
+      <li>三张差距卡：<b>F6</b> 数据源降级不可见（仅一条 notes 文本）；<b>F7</b> 无源健康/耗时观测、超时字面量散落 11 处；<b>F8</b> 无历史地图/报告导出（分享链接需后端，明确砍掉）。</li>
+      <li>v3.3.0 独立审查返回 <b>Request Changes</b>：R1 泄漏检测隐私文案与实际网络行为矛盾（用户可见陈述错误）、R2 三路 close 声明未被测试锁定（变异存活）、R3-R5 台账三处确定性错误。</li>
+      <li>聚焦 explorer 调研 10 条中采纳 2 个 bug 级项（WebRTC 伪一致/双栈误报、myIp 预算可被单源突破）。</li>
+      <li>过程中暴露门禁结构问题：E2E 断言被外部源 SLA 绑架——国际网络劣化当日 netcoffee 6-7.7s、IANA/ARIN 8s，浏览器叠加本机代理后超 10s 超时，同一断言随源状态随机变红。</li>
+    </ul>
+  </div>
+
+  <h2>2. 关键决策</h2>
+  <table>
+    <tr><th>决策</th><th>理由与替代</th></tr>
+    <tr><td>源健康 traces 随结果一次性返回（D36）</td><td>查询完成后面板即可完整呈现降级链路，无须轮询/事件总线；pending 实时态无用户价值（skeleton 已表达进行中）。替代（实时推送每源状态）新增状态管理面。</td></tr>
+    <tr><td>WebRTC 一致性按地址族分组、≥2 探测才判定（D37）</td><td>单探测判「一致」是伪一致；v4/v6 双栈回显不同是正常而非泄漏。旧实现会把双栈网络误报为「流量绕过代理直连」（假警报方向错误）。</td></tr>
+    <tr><td>足迹与历史 chips 分离存储、清空双向同步（D38）</td><td>足迹需要坐标/国家摘要，历史只需目标串；分离避免迁移旧格式。两个清空入口同步避免「chips 清了地图还有」。</td></tr>
+    <tr><td>E2E 两条「源可用时渲染」断言改为源状态一致性断言</td><td>「netcoffee ok ⟺ 渲染两源对照与 10 项矩阵、failed ⟺ 明示不可用且 0 项」——渲染与状态不一致仍会红；映射正确性（netcoffee 响应→risk/sources）由单测双层锁定（traces ok 断言 + risk 映射断言），不因断言改造而放过真实 bug。替代（等源恢复再复跑）不可控且每次劣化都会假红。</td></tr>
+    <tr><td>注册信息等待窗口 90→150 次（27s→45s）；3D 倾斜断言多位置重发</td><td>注册链最坏 bootstrap(10s)+RDAP(10s)，劣化时可超 27s；3D flake 根因是一次性 pointermove 丢失（CI 46880713917 复现），多位置重发消除竞态。</td></tr>
+  </table>
+
+  <h2>3. 做了什么</h2>
+  <table>
+    <tr><th>文件</th><th>变更</th></tr>
+    <tr><td><code>src/lib/sources.ts</code> 新增</td><td>TIMEOUTS 梯度（主源/增强 10s、兜底 8s、探针 5s、离线库 120s）+ SourceTrace 类型 + 状态文案</td></tr>
+    <tr><td><code>src/lib/ipQuery.ts</code></td><td>每源 track（状态/耗时/原因）→ <code>IpInfo.traces</code>；6 处超时字面量替换；https 下 ip-api 记为跳过（不再混入错误聚合）</td></tr>
+    <tr><td><code>src/lib/myIp.ts</code></td><td>总预算在请求内生效（<code>min(timeout, remaining)</code>，耗尽即停）；MyIpResult.traces</td></tr>
+    <tr><td><code>src/lib/webrtc.ts</code></td><td>judgeConsistency：≥2 探测 + 地址族分组；TIMEOUTS.probe</td></tr>
+    <tr><td><code>src/lib/registry.ts / qqwry.ts</code></td><td>超时 → TIMEOUTS.primary / bundle</td></tr>
+    <tr><td><code>src/lib/visits.ts</code> 新增</td><td>足迹存储（同 IP 去重/上限 20/损坏容错）+ CSV（BOM+全引号）</td></tr>
+    <tr><td><code>src/lib/report.ts</code> 新增</td><td>buildReport Markdown 报告（归属/网络/风险画像/注册/源健康/安全表/备注）</td></tr>
+    <tr><td><code>src/lib/risk.ts</code></td><td>FLAG_LABELS 导出（矩阵与报告共用）</td></tr>
+    <tr><td><code>src/components/ResultPanel.vue</code></td><td>Source Health 区块（状态徽章/耗时/原因）、我的 IP 来源行、导出报告按钮</td></tr>
+    <tr><td><code>src/components/HistoryMap.vue</code> 新增</td><td>足迹地图（国家聚合气泡/tooltip/CSV/清空，异步 chunk 2.03 kB）</td></tr>
+    <tr><td><code>src/components/LeakTest.vue</code></td><td>隐私文案如实（STUN UDP + 我的 IP 源 HTTP 对比）；verdict 按地址族比较 + 异族附注</td></tr>
+    <tr><td><code>src/App.vue / SearchBar.vue / style.css</code></td><td>visits 记录与双清同步、myIpInfo 贯通、HistoryMap 挂载、页脚文案、面板样式</td></tr>
+    <tr><td><code>.verify/verify-ui.mjs / online-check.mjs</code></td><td>E2E 97→107、线上 9→11；状态一致性断言、3D 加固、注册窗口 45s</td></tr>
+  </table>
+
+  <h2>4. 链路图</h2>
+<pre>查询链（源健康）:
+queryIp(target)
+  ├─ track(antping)        ─┐
+  ├─ track(ip.net.coffee)  ─┼→ IpInfo.traces[{id,label,role,status,ms,detail}]
+  ├─ track(ipwho/is,ip-api)┘        │
+  └─ track(qqwry)                   ▼
+                          ResultPanel #Source Health 区块
+                          ✅ok/❌failed(detail)/⏭skipped + 耗时
+
+足迹链:
+runQuery 成功 → recordVisit({ip,country,code,lat,lng,ts})
+  → localStorage ipcoonfig:visits（去重，≤20）
+  → HistoryMap 按 code||country 聚合 CircleMarker（半径=次数）
+  → 导出 CSV / 清空（HistoryMap↔SearchBar 双向同步）
+
+报告链:
+ResultPanel「导出报告」→ buildReport(info,{registry,streetAddress,myIp})
+  → Markdown Blob → 下载 ipcoonfig-report-*.md</pre>
+
+  <h2>5. 验证证据（2026-12-02 实测）</h2>
+  <table>
+    <tr><th>项</th><th>结果</th></tr>
+    <tr><td>单测 / 覆盖率</td><td><span class="ok">129/129</span>；lines 98.08% / functions 96.72% / branches 83.93%（阈值 90/90/80）</td></tr>
+    <tr><td>变异验证</td><td>webrtc 三路 close（变异仅在 srflx 分支 close）→ <span class="ok">3 条断言杀死</span>；consistent 旧语义 → 2 条杀死；myIp 预算截断 → 1 条杀死；均恢复后全绿</td></tr>
+    <tr><td>lint / typecheck / build</td><td>全绿；初始 JS gzip <span class="ok">108.08 kB</span>（≤118）、CSS 14.83 kB（≤16）、HistoryMap 2.03 kB / leaflet 43.35 kB 异步</td></tr>
+    <tr><td>E2E 本地</td><td><span class="ok">107/107 ×2 连跑</span>（源健康 5 条 + 我的 IP 来源 1 + 足迹清空 1 + netcoffee 降级契约 3 为新增）</td></tr>
+    <tr><td>SEO</td><td>16/16</td></tr>
+    <tr><td>CI（Ubuntu）</td><td>run <b>46883612531</b> <span class="ok">5/5</span>（e2e job 107 断言通过；首轮 46880713917 仅 3D flake 红，加固后复跑全绿）</td></tr>
+    <tr><td>Deploy</td><td>46883580837 success；最终 46884722767（8bb9b64）success</td></tr>
+    <tr><td>线上</td><td><span class="ok">11/11</span>（新增源健康/足迹面板断言）https://lza6.github.io/IPcoonfig/</td></tr>
+    <tr><td>审查</td><td>v3.3.0 Request Changes R1-R5 全修；S1 采纳（10b 降级契约）；S2/S3 即本轮 E1/E2；S4 体积口径注明环境微差</td></tr>
+  </table>
+
+  <h2>6. 独立审查闭环</h2>
+  <table>
+    <tr><th>项</th><th>处置</th></tr>
+    <tr><td>R1 隐私文案与行为一致</td><td>LeakTest / App 页脚 / README 三处改为「向 STUN 发送 UDP 探测、并向『我的 IP』源请求本机出口用于对比，不发送查询目标」</td></tr>
+    <tr><td>R2 三路 close 测试锁定</td><td>超时 / 隐私扩展桩 / offer 失败路径补 closed 断言；变异复测确认杀死</td></tr>
+    <tr><td>R3-R5 台账</td><td>myIp 项数 11→13（v3.3.0 实际值，当前 15）、online-check 7/7→9/9（evidence+release notes）、test_ledger Lighthouse/压测行同步 v3.3.0 实测并注明环境微差</td></tr>
+  </table>
+
+  <h2>7. 风险与回滚</h2>
+  <div class="panel">
+    <p>回滚：<code>git revert --no-edit 8bb9b64 5c9d313 17cb5b6 && git push origin main</code>，Actions 自动重部署旧版（约 40-60s）。静态站无状态、无数据风险；回滚点记录于 <code>.agent/memory/change-index.md</code>。</p>
+  </div>
+
+  <h2>8. 已知限制</h2>
+  <div class="panel">
+    <ul>
+      <li>netcoffee 源端慢窗口（实测 6-7.7s）：产品降级正确（画像明示不可用、源健康面板显示 failed+耗时）；E2E 已改为状态一致性断言，不再被 SLA 绑架，但「源可用时必须渲染」的严格分支只在源恢复时执行——映射正确性由单测锁定。</li>
+      <li>足迹地图不聚合无坐标来源（ip-api / 离线库），上限 20 条；分享短链需后端，不提供（保留 ?ip= 深链）。</li>
+      <li>DNS 泄漏检测需要自有权威 DNS 服务，界面继续明示不可用。</li>
+    </ul>
+  </div>
+
+  <h2>9. 测验（自测记录 10/10，通过标准 ≥80%）</h2>
+
+  <div class="quiz-q">Q1（简答）源健康 traces 为什么随结果一次性返回，而不是实时推送每源状态？</div>
+  <p class="quiz-a">A. 结果面板在查询完成时一次性渲染，最终态（ok/failed/skipped + 耗时 + 原因）已完整表达降级链路；查询中的「进行中」由 skeleton 表达。实时推送需要事件总线/轮询，新增状态管理面却无额外用户价值。</p>
+
+  <div class="quiz-q">Q2（判断）netcoffee 超时后类型矩阵 chips=0 是渲染 bug。</div>
+  <p class="quiz-a">A. 错。risk 完全来自 netcoffee，源未返回时画像不可用——chips=0 并显示「风险画像不可用（ip.net.coffee 未返回）」是设计行为（不凑分）。E2E 10b 用 Network.setBlockedURLs 拦截该源锁定了这一路径。</p>
+
+  <div class="quiz-q">Q3（简答）兜底源（ipwho.is / ip-api）超时为什么是 8s 而不是与主源相同的 10s？</div>
+  <p class="quiz-a">A. 兜底链启动时主源已经各消耗了最多 10s 等待；若兜底再各等 10s，用户最坏要等 40s+ 才知道结果。8s 让「主源全挂 → 兜底」的总时延更收敛。梯度集中定义在 lib/sources.ts（primary 10 / fallback 8 / probe 5 / bundle 120）。</p>
+
+  <div class="quiz-q">Q4（选择）WebRtcReport.consistent 在什么情况下返回 null？</div>
+  <p class="quiz-a">A. 成功探测少于 2 个（0 或 1 个 STUN 回显）。单个回显无法做探测间交叉验证，判「一致」是伪一致；与页面出口的跨通道对比（LeakTest verdict）仍独立成立。</p>
+
+  <div class="quiz-q">Q5（判断）双栈网络下两个 STUN 分别回显 v4 与 v6 地址，应判 consistent=false（不一致）。</div>
+  <p class="quiz-a">A. 错。v4/v6 并存是双栈的正常形态，不同地址族之间不可直接比较。judgeConsistency 按族分组、各族内唯一即一致；LeakTest 的结论也只与同族页面出口对比，异族出口如实附注「未能直接对比」。</p>
+
+  <div class="quiz-q">Q6（简答）myIp 的 12s 总预算如何做到「在请求内部生效」？</div>
+  <p class="quiz-a">A. 每个源请求的超时取 <code>min(5000, deadline - now)</code>；剩余预算 ≤ 0 时不再发起新请求直接终止。此前 deadline 只在源与源之间检查，单源慢时最坏 5 源 × 5s = 25s 突破总预算；「3 个悬挂源」单测断言总耗时 ≤ 预算+ε，变异（去掉截断）被杀死。</p>
+
+  <div class="quiz-q">Q7（简答）E2E 的「多源归属对照 / flag 矩阵」为什么改成源状态一致性断言？如何避免变成弱化断言？</div>
+  <p class="quiz-a">A. 这两条断言依赖 netcoffee 可用性——外部源 SLA 不由产品控制，劣化窗口内产品降级正确却会假红。改为：netcoffee ok ⟺ 必须渲染两源对照与 10 项矩阵；failed ⟺ 必须明示不可用且 chips=0。「渲染与状态不一致」仍然会红；而「映射永远 failed」的假降级场景被单测双层拦截（traces ok 断言 + risk 映射断言）。断言验证的是「产品对源状态的响应正确」，不再要求外部源 SLA。</p>
+
+  <div class="quiz-q">Q8（判断）泄漏检测面板原文案「仅向 STUN 服务器发送 UDP 探测，不请求第三方 HTTP 接口」与实际行为一致。</div>
+  <p class="quiz-a">A. 错（审查 R1）。检测会调用 getMyIp() 向 antping/ipify 等发 HTTP 请求获取页面出口做对比。隐私陈述是产品硬约束，三处文案已改为「向 STUN 发送 UDP 探测、并向『我的 IP』源请求本机出口用于对比，不发送查询目标」。</p>
+
+  <div class="quiz-q">Q9（简答）足迹记录与历史 chips 为什么分开存储又要双向同步清空？</div>
+  <p class="quiz-a">A. 足迹需要 {ip,country,code,lat,lng,ts} 摘要（供地图聚合与 CSV），历史 chips 只需目标串；分开存储避免旧格式迁移与互相损坏。但用户视角「清空历史」应清掉所有本机查询痕迹——SearchBar 清空时 emit cleared、HistoryMap 清空时调同一 clearAllHistory，两条路径汇合到同一清理逻辑。</p>
+
+  <div class="quiz-q">Q10（选择）CI 首轮 46880713917 唯一失败的断言及其根因是？</div>
+  <p class="quiz-a">A. 「面板 3D 倾斜生效」——一次性 mouseMoved 事件未触发 pointermove（transform 仅剩静态 perspective 矩阵）。修法：每轮在不同位置重发 mouseMoved（12×150ms 轨迹），消除事件丢失/布局微移竞态；同时顺带把注册信息等待窗口 90→150 次（劣化时 bootstrap+RDAP 链可超 27s）。修复后 CI 5/5 全绿。</p>
+
+  <p style="margin-top:18px"><b>自测记录</b>：10 题全对（10/10）。关键边界（traces 交付形态、不凑分语义、超时梯度动机、consistent null 语义、双栈正常性、预算截断实现、状态一致性断言的证伪力、隐私文案、双清同步、flake 根因）均能复述并对应到代码与运行证据。</p>
+</main>
+</body>
+</html>

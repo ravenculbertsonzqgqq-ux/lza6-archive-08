@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+# 测试文件里构造的假 JWT / 占位凭证不算泄露
+[allowlist]
+paths = ['''src/.*\.test\.ts''']

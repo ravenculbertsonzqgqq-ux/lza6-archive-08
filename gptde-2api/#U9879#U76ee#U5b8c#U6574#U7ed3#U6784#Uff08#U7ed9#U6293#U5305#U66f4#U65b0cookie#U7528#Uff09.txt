@@ -1,0 +1,425 @@
+项目 'gptde-2api' 的结构树:
+📂 gptde-2api/
+    📄 .env
+    📄 .env.example
+    📄 Dockerfile
+    📄 docker-compose.yml
+    📄 main.py
+    📄 nginx.conf
+    📄 requirements.txt
+    📂 app/
+        📂 core/
+            📄 __init__.py
+            📄 config.py
+        📂 providers/
+            📄 __init__.py
+            📄 base_provider.py
+            📄 gptde_provider.py
+================================================================================
+
+--- 文件路径: .env ---
+
+# ====================================================================
+# gptde-2api 配置文件 (v1.1 - 稳定单凭证版)
+# ====================================================================
+#
+# AI 架构师已根据您提供的情报，为您自动填充了凭证。
+#
+
+# --- 核心认证信息 (必须填写) ---
+COOKIE="_ga=GA1.1.86715619.1760016092; _gcl_au=1.1.1326634602.1760016092; __eoi=ID=c702af1feef6e6ee:T=1760016102:RT=1760016102:S=AA-AfjaBXmLOCAQWBIlP7vNgMxa8; _ga_JXDQ113LZ3=GS2.1.s1760016092$o1$g1$t1760016157$j60$l0$h0"
+NONCE="e4052a69c4"
+CLIENT_ID="2OWezKhXZ1"
+
+# --- API 访问密钥 (请自定义一个足够复杂的密钥) ---
+API_MASTER_KEY=1
+
+# --- Nginx 代理端口 ---
+NGINX_PORT=8089
+
+
+--- 文件路径: .env.example ---
+
+# ====================================================================
+# gptde-2api 配置文件模板 (v1.1 - 稳定单凭证版)
+# ====================================================================
+#
+# 请将此文件重命名为 ".env" 并填入您的个人认证信息。
+# 获取方法请参考 README.md 中的【独家抓包指南】。
+#
+
+# --- 核心认证信息 (必须填写) ---
+COOKIE="在此处粘贴您的完整 Cookie 字符串"
+NONCE="在此处粘贴 _wpnonce 的值"
+CLIENT_ID="在此处粘贴 wpaicg_chat_client_id 的值"
+
+# --- API 访问密钥 (请自定义一个足够复杂的密钥) ---
+# 用于保护您的 API 服务，客户端请求时需在 Header 中携带 "Authorization: Bearer sk-..."
+API_MASTER_KEY=sk-gptde-YourSecretKey
+
+# --- Nginx 代理端口 ---
+# 这是您最终访问 API 的端口，例如: http://localhost:8089
+NGINX_PORT=8089
+
+
+--- 文件路径: Dockerfile ---
+
+# 使用官方 Python 镜像
+FROM python:3.10-slim
+
+# 设置环境变量
+ENV PYTHONDONTWRITEBYTECODE 1
+ENV PYTHONUNBUFFERED 1
+ENV DEBIAN_FRONTEND=noninteractive
+
+# 设置工作目录
+WORKDIR /app
+
+# 复制依赖文件并安装，利用 Docker 层缓存
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
+
+# 复制应用代码
+COPY ./app /app/app
+COPY main.py .
+
+# 暴露 FastAPI 应用端口
+EXPOSE 8000
+
+# 启动命令
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+
+--- 文件路径: docker-compose.yml ---
+
+services:
+  nginx:
+    image: nginx:latest
+    container_name: gptde-2api-nginx
+    restart: always
+    ports:
+      - "${NGINX_PORT:-8089}:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app
+    networks:
+      - gptde-net
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gptde-2api-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    networks:
+      - gptde-net
+
+networks:
+  gptde-net:
+    driver: bridge
+
+
+--- 文件路径: main.py ---
+
+import logging
+import traceback
+from contextlib import asynccontextmanager
+from typing import Optional
+
+from fastapi import FastAPI, Request, HTTPException, Depends, Header
+from fastapi.responses import JSONResponse
+
+from app.core.config import settings
+from app.providers.gptde_provider import GptdeProvider
+
+# 配置日志
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
+
+provider: Optional[GptdeProvider] = None
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global provider
+    logger.info(f"应用启动中... {settings.APP_NAME} v{settings.APP_VERSION}")
+    try:
+        # 初始化 Provider
+        provider = GptdeProvider()
+        logger.info("服务已进入稳定单凭证模式。")
+    except ValueError as e:
+        logger.critical(f"无法启动服务: {e}")
+        # 在实际生产中，你可能希望程序在这里退出
+        import sys
+        sys.exit(1)
+    
+    yield
+    
+    logger.info("应用关闭中...")
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    version=settings.APP_VERSION,
+    description=settings.DESCRIPTION,
+    lifespan=lifespan
+)
+
+async def verify_api_key(authorization: Optional[str] = Header(None)):
+    """验证 API 密钥的依赖项。"""
+    if settings.API_MASTER_KEY:
+        if not authorization or "bearer" not in authorization.lower():
+            raise HTTPException(status_code=401, detail="需要 Bearer Token 认证。")
+        token = ***REDACTED***(" ")[-1]
+        if token != settings.API_MASTER_KEY:
+            raise HTTPException(status_code=403, detail="无效的 API Key。")
+
+@app.post("/v1/chat/completions", dependencies=[Depends(verify_api_key)])
+async def chat_completions(request: Request):
+    if not provider:
+        raise HTTPException(status_code=503, detail="服务尚未完全初始化。")
+    try:
+        request_data = await request.json()
+        return await provider.chat_completion(request_data)
+    except Exception as e:
+        logger.error(f"处理聊天请求时发生顶层错误: {e}")
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"内部服务器错误: {e}")
+
+@app.get("/v1/models", dependencies=[Depends(verify_api_key)], response_class=JSONResponse)
+async def list_models():
+    if not provider:
+        raise HTTPException(status_code=503, detail="服务尚未完全初始化。")
+    return await provider.get_models()
+
+@app.get("/")
+def root():
+    return {"message": f"欢迎来到 {settings.APP_NAME} v{settings.APP_VERSION}"}
+
+
+--- 文件路径: nginx.conf ---
+
+worker_processes auto;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    # 上游服务定义，使用 ip_hash 实现粘性会话
+    # 确保来自同一客户端的请求被转发到同一个后端 worker
+    # 这对于需要维护会话状态的应用至关重要
+    upstream gptde_backend {
+        ip_hash;
+        server app:8000;
+    }
+
+    server {
+        listen 80;
+        server_name localhost;
+
+        location / {
+            proxy_pass http://gptde_backend;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            
+            # 流式传输优化
+            proxy_buffering off;
+            proxy_cache off;
+            proxy_set_header Connection '';
+            proxy_http_version 1.1;
+            chunked_transfer_encoding off;
+        }
+    }
+}
+
+
+--- 文件路径: requirements.txt ---
+
+fastapi
+uvicorn
+httpx
+pydantic-settings
+python-dotenv
+
+
+--- 文件路径: app\core\__init__.py ---
+
+
+
+--- 文件路径: app\core\config.py ---
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import List, Optional
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding='utf-8',
+        extra="ignore"
+    )
+
+    APP_NAME: str = "gptde-2api"
+    APP_VERSION: str = "1.1.0"
+    DESCRIPTION: str = "一个将 gptde.de 网站功能转换为兼容 OpenAI 格式 API 的高性能代理 (稳定单凭证版)。"
+
+    # --- 认证与安全 ---
+    API_MASTER_KEY: Optional[str] = None
+    
+    # --- gptde.de 认证信息 (直接从 .env 读取) ---
+    COOKIE: Optional[str] = None
+    NONCE: Optional[str] = None
+    CLIENT_ID: Optional[str] = None
+
+    # --- 请求与端口配置 ---
+    API_REQUEST_TIMEOUT: int = 180
+    NGINX_PORT: int = 8089
+
+    # --- 模型定义 (根据抓包数据确定) ---
+    KNOWN_MODELS: List[str] = [
+        "gpt-4o-mini-2024-07-18"
+    ]
+
+settings = Settings()
+
+
+--- 文件路径: app\providers\__init__.py ---
+
+
+
+--- 文件路径: app\providers\base_provider.py ---
+
+from abc import ABC, abstractmethod
+from typing import Dict, Any
+from fastapi.responses import StreamingResponse
+
+class BaseProvider(ABC):
+    @abstractmethod
+    async def chat_completion(self, request_data: Dict[str, Any]) -> StreamingResponse:
+        pass
+
+    @abstractmethod
+    async def get_models(self) -> Dict:
+        pass
+
+
+--- 文件路径: app\providers\gptde_provider.py ---
+
+import httpx
+import json
+import time
+import logging
+from typing import Dict, Any, AsyncGenerator
+
+from fastapi import HTTPException
+from fastapi.responses import StreamingResponse
+
+from app.core.config import settings
+from app.providers.base_provider import BaseProvider
+
+logger = logging.getLogger(__name__)
+
+class GptdeProvider(BaseProvider):
+    def __init__(self):
+        self.api_url = "https://gptde.de/wp-admin/admin-ajax.php"
+        # 在启动时检查关键配置是否存在
+        if not all([settings.COOKIE, settings.NONCE, settings.CLIENT_ID]):
+            raise ValueError("配置错误: .env 文件中缺少 COOKIE, NONCE, 或 CLIENT_ID。")
+        
+        self.client = httpx.AsyncClient(timeout=settings.API_REQUEST_TIMEOUT)
+
+    async def chat_completion(self, request_data: Dict[str, Any]) -> StreamingResponse:
+        try:
+            headers = self._prepare_headers()
+            payload = self._prepare_payload(request_data)
+            
+            async def stream_generator() -> AsyncGenerator[bytes, None]:
+                try:
+                    async with self.client.stream("POST", self.api_url, headers=headers, data=payload) as response:
+                        response.raise_for_status()
+                        logger.info("成功连接到上游服务并开始流式传输。")
+                        async for chunk in response.aiter_bytes():
+                            yield chunk
+                except httpx.HTTPStatusError as e:
+                    error_content = await e.response.aread()
+                    error_msg = f"上游服务器错误: {e.response.status_code} - {error_content.decode()}"
+                    logger.error(error_msg)
+                    yield self._create_error_chunk(error_msg)
+                except Exception as e:
+                    error_msg = f"流式传输时发生未知错误: {e}"
+                    logger.error(error_msg, exc_info=True)
+                    yield self._create_error_chunk(error_msg)
+
+            return StreamingResponse(stream_generator(), media_type="text/event-stream")
+
+        except Exception as e:
+            logger.error(f"在准备请求时发生错误: {e}", exc_info=True)
+            raise HTTPException(status_code=500, detail=f"内部服务器错误: {e}")
+
+    def _prepare_headers(self) -> Dict[str, str]:
+        """准备请求头，直接使用 settings 中的配置。"""
+        return {
+            "authority": "gptde.de",
+            "accept": "*/*",
+            "accept-language": "zh-CN,zh;q=0.9,en;q=0.8",
+            "content-type": "application/x-www-form-urlencoded; charset=UTF-8",
+            "cookie": settings.COOKIE,
+            "origin": "https://gptde.de",
+            "referer": "https://gptde.de/?via=topaitools",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+        }
+
+    def _prepare_payload(self, request_data: Dict[str, Any]) -> Dict[str, Any]:
+        """准备请求体，直接使用 settings 中的配置。"""
+        messages = request_data.get("messages", [])
+        
+        history = []
+        for msg in messages:
+            role = msg.get("role")
+            content = msg.get("content", "")
+            if role == "user":
+                history.append({"id": "", "text": f"Human: {content}"})
+            elif role == "assistant":
+                # 注意：根据抓包信息，历史记录中的 AI 回复需要一个 id
+                # 这里我们用一个占位符，实际可能需要更复杂的逻辑来获取真实 id
+                history.append({"id": "some_id", "text": f"AI: {content}"})
+        
+        last_user_message = next((msg["content"] for msg in reversed(messages) if msg["role"] == "user"), "")
+
+        return {
+            "_wpnonce": settings.NONCE,
+            "post_id": "110",
+            "url": "https://gptde.de",
+            "action": "wpaicg_chat_shortcode_message",
+            "message": last_user_message,
+            "bot_id": "0",
+            "chatbot_identity": "shortcode",
+            "wpaicg_chat_history": json.dumps(history[:-1]),
+            "wpaicg_chat_client_id": settings.CLIENT_ID,
+            "chat_id": "" 
+        }
+
+    async def get_models(self) -> Dict:
+        """返回在 config 中定义的模型列表。"""
+        return {
+            "object": "list",
+            "data": [{"id": name, "object": "model", "created": int(time.time()), "owned_by": "system"} for name in settings.KNOWN_MODELS]
+        }
+
+    def _create_error_chunk(self, message: str) -> bytes:
+        """创建一个标准的 OpenAI 错误信息块。"""
+        error_payload = {
+            "id": f"chatcmpl-error-{int(time.time())}",
+            "object": "chat.completion.chunk",
+            "created": int(time.time()),
+            "model": "error-model",
+            "choices": [{"index": 0, "delta": {"content": f"\n\n【gptde-2api 错误】\n{message}\n"}, "finish_reason": "stop"}]
+        }
+        return f"data: {json.dumps(error_payload)}\n\ndata: [DONE]\n\n".encode('utf-8')
+
+
+

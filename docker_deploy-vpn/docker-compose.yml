@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  cyber-proxy:
+    build: .
+    container_name: cyber-proxy-v3
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      # ===== 必须配置 =====
+      # 您的 UUID（用户标识）
+      - UUID=d2b5ce3b-67f1-4bb2-93ac-15c9e2a786e2
+      
+      # ===== 可选配置 =====
+      # 代理IP（留空则自动选择）
+      # - PROXYIP=1.2.3.4:443
+      
+      # 服务器区域（影响节点选择）
+      - REGION=JP
+      
+      # 自定义路径别名（可选）
+      # - PATH_ALIAS=mypath
+      
+      # 端口
+      - PORT=8787
+      - HOST=0.0.0.0
+
+    # 健康检查（使用 node，因为 alpine 无 wget）
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:8787/', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+# 如需持久化配置，取消下面的注释
+# volumes:
+#   - ./data:/app/data

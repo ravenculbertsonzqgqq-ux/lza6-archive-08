@@ -1,0 +1,28 @@
+nbmi8vp4pv Nb7i90rpo2TM
+{
+ "success": true,
+ "code": 20000,
+ "message": "ÓÃ»§µÇÂ¼",
+ "data": {
+  "userVo": {
+   "token": "***REDACTED_JWT***",
+   "openid": null,
+   "productFeature": null,
+   "config": {
+    "id": null,
+    "deviceName": null,
+    "isCharge": 1,
+    "isAd": null,
+    "isAlipay": 1,
+    "isWchat": 1,
+    "isPayid": null,
+    "kfqq": "740136894@qq.com",
+    "wxAppid": "wx50e0259aefda6a1b"
+   },
+   "map": {
+    "isAlipay": "1",
+    "isCharge": "1"
+   }
+  }
+ }
+}

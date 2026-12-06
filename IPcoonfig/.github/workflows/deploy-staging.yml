@@ -1,0 +1,51 @@
+name: Deploy Staging
+
+# staging 部署：push develop 自动触发。
+# 默认关闭，需配置：
+#   repo variable  STAGING_ENABLED = 'true'
+#   repo variable  STAGING_URL     = staging 站点地址（environment 展示用）
+#   repo secret    STAGING_SSH_KEY = 部署私钥（ed25519）
+#   repo secret    STAGING_HOST / STAGING_USER / STAGING_PATH = 目标主机、用户、发布目录
+# 如改用 Cloudflare Pages / Vercel 等平台，替换 "rsync 发布" 步骤即可。
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: vars.STAGING_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: rsync 发布到 staging 主机
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          HOST: ${{ secrets.STAGING_HOST }}
+          USER: ${{ secrets.STAGING_USER }}
+          PATH_TARGET: ${{ secrets.STAGING_PATH }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          rsync -az --delete -e "ssh -i ~/.ssh/id_ed25519" \
+            dist/ "$USER@$HOST:$PATH_TARGET"

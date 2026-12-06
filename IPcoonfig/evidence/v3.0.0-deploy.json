@@ -1,0 +1,31 @@
+{
+  "task_id": "v3.0.0-deploy",
+  "status": "deployed",
+  "timestamp": "2026-12-02T02:01:00+08:00",
+  "commit": "b8b9d5c863b99f4a0c9f45708218e3638ca7450f",
+  "tag": "v3.0.0",
+  "release_url": "https://github.com/lza6/IPcoonfig/releases/tag/v3.0.0",
+  "workflow_run": "https://github.com/lza6/IPcoonfig/actions/runs/46709738072",
+  "final_docs_run": "https://github.com/lza6/IPcoonfig/actions/runs/46711642032",
+  "final_commit": "c1e3aad9888677066dd23b1f3915b6f321d248c6",
+  "run_conclusion": "success",
+  "pages_url": "https://lza6.github.io/IPcoonfig/",
+  "online_check": "7/7 passed (.verify/online-check.mjs)",
+  "online_assets": {
+    "sitemap_xml": "200 (242 bytes)",
+    "og_png": "200 (291059 bytes)",
+    "robots_txt": "200 (78 bytes)"
+  },
+  "online_html": {
+    "canonical": true,
+    "jsonld": true,
+    "seo_static_shell": true,
+    "netcoffee_references": false
+  },
+  "rollback_point": "20e1068",
+  "notes": [
+    "GitHub Actions build 24s + deploy 11s",
+    "environment 'production' created with no protection rules before deploy",
+    "回滚：git revert <bad-sha> + push，或 Actions 手动 Run workflow 填旧 SHA"
+  ]
+}

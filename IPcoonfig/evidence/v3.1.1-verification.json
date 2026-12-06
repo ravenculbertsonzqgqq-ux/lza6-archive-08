@@ -1,0 +1,37 @@
+{
+  "task_id": "v3.1.1-verification",
+  "status": "verified-online",
+  "timestamp": "2026-12-02T04:20:00+08:00",
+  "version": "3.1.1",
+  "commands": [
+    { "cmd": "npm run lint", "exit_code": 0, "summary": "ESLint + Prettier clean" },
+    { "cmd": "npm run typecheck", "exit_code": 0, "summary": "vue-tsc -b clean" },
+    { "cmd": "npm run test:coverage", "exit_code": 0, "summary": "44 tests pass; lines 96.55% / functions 91.83% / branches 80.57%（阈值 90/90/80）；新增 runBatch 4 项语义测试" },
+    { "cmd": "npm run build", "exit_code": 0, "summary": "初始 JS 264.62 kB / gzip 98.87 kB；CSS 42.71 / 14.26；MapView 154.02 / 45.77；cobe 12.99 / 5.95" },
+    { "cmd": "BASE_URL=http://localhost:4173 node .verify/verify-ui.mjs", "exit_code": 0, "summary": "81/81 E2E assertions（vite preview 静态产物）" },
+    { "cmd": "node .verify/seo-check.mjs", "exit_code": 0, "summary": "16/16 构建产物 SEO 断言" },
+    { "cmd": "npx lighthouse http://localhost:4173/ --only-categories=performance,accessibility,seo", "exit_code": 0, "summary": "Performance 92 / Accessibility 100 / SEO 100；CLS 0；LCP 3.2s；TBT 100ms" },
+    { "cmd": "node .verify/load-probe.mjs", "exit_code": 0, "summary": "index 2596.6 QPS / P95 10.56ms；bundle 706.6 QPS / P95 31.53ms；0 err（20 并发 ×8s）" },
+    { "cmd": "gh workflow run ci.yml --ref main", "exit_code": 0, "summary": "CI run 46736167346：quality/build/test/security/e2e 5/5 success（Ubuntu preview E2E 81/81）" },
+    { "cmd": "node .verify/online-check.mjs", "exit_code": 0, "summary": "线上 7/7；sitemap.xml 242B / robots.txt 78B / og.png 291,059B / qqwry.dat 27,579,273B 均 200" }
+  ],
+  "deploy": {
+    "commit": "56593da",
+    "pages_run": "https://github.com/lza6/IPcoonfig/actions/runs/46736132739",
+    "pages_docs_run": "https://github.com/lza6/IPcoonfig/actions/runs/46737874348",
+    "ci_run": "https://github.com/lza6/IPcoonfig/actions/runs/46736167346",
+    "release": "https://github.com/lza6/IPcoonfig/releases/tag/v3.1.1",
+    "url": "https://lza6.github.io/IPcoonfig/"
+  },
+  "tests": [
+    { "name": "unit+fixture", "type": "vitest", "status": "pass", "evidence": "44/44" },
+    { "name": "E2E-UI", "type": "headless Chrome CDP", "status": "pass", "evidence": "81/81 local preview；CI 81/81" },
+    { "name": "SEO build", "type": "node", "status": "pass", "evidence": "16/16" }
+  ],
+  "limitations": [
+    "批量取消在下一个目标前生效，在途请求不中断（受 10s 超时约束）",
+    "CSV 下载时序修复未在 Safari/Firefox 真机复测",
+    "纯真离线库仅 IPv4、无坐标/风险；27.5MB 随站点分发，仅在在线源全挂时懒加载",
+    "Lighthouse/压测为本地 preview 实测，不代表 Pages CDN 与真机性能"
+  ]
+}

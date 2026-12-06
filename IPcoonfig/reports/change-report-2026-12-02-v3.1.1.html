@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IPcoonfig v3.1.1 变更报告 · 2026-12-02</title>
+<style>
+  :root {
+    --bg: #f5f1e8; --panel: #fffdf7; --ink: #1c241f; --muted: #5f665d;
+    --line: #d8d2c4; --accent: #c2410c; --good: #166534; --bad: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px 20px 80px; background: var(--bg); color: var(--ink);
+    font: 16px/1.65 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 20px; margin: 38px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 20px 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 26px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 6px; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #efe9dc; font-weight: 600; }
+  code { background: #ece6d8; padding: 1px 5px; border-radius: 4px; font-size: 13.5px; }
+  pre { background: #182019; color: #e7e2d6; padding: 16px; border-radius: 8px; overflow-x: auto; line-height: 1.5; font-size: 13px; }
+  .ok { color: var(--good); font-weight: 600; }
+  .warn { color: var(--bad); font-weight: 600; }
+  .quiz-q { margin: 16px 0 4px; font-weight: 600; }
+  .quiz-a { color: var(--muted); margin: 0 0 2px; }
+  ul { margin: 6px 0 6px 22px; padding: 0; }
+  .tag { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 0 9px; margin-right: 6px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>IPcoonfig v3.1.1 — 测试补齐与发布台账校正</h1>
+  <p class="sub">2026-12-02 · 发布后终局审计 · <span class="tag">44 单测</span><span class="tag">81 E2E</span><span class="tag">CI 5/5</span><span class="tag">线上 7/7</span></p>
+
+  <h2>1. 为什么做</h2>
+  <div class="panel">
+    <p>v3.1.0 已发布上线，但发布后的只读审查发现一处实质性的<b>覆盖声明与测试不符</b>：<code>policy.md</code> 声称批量查询覆盖「限速 / 取消 / 连续失败停止」，而 E2E 只断言表格行数 ≥2，CSV 只测了解析。批量循环里的失败项同样会 push 成行，因此查询逻辑坏到每条都抛错，E2E 依旧全绿。</p>
+    <p>同时，发布态文档层出现多处过时：<code>test_ledger.md</code> 仍写「项目无测试框架」与 68 项断言；<code>known-issues.md</code> 仍写截图直写 <code>docs/screenshots</code>；<code>change-index.md</code> 把已发布的 v3.1.0 标为「待提交」；<code>docs/ci-cd.md</code> 声称 main 有人工审批，而实际 <code>production</code> 环境保护规则为空。补丁版本用于把这些口径改到与代码一致，并补上真正能证伪的批量语义测试。</p>
+  </div>
+
+  <h2>2. 关键决策</h2>
+  <table>
+    <tr><th>#</th><th>决策</th><th>理由</th></tr>
+    <tr><td>D23</td><td>把批量循环抽成 <code>lib/batch.runBatch</code>，注入 query / onResult / isCancelled / sleep</td><td>纯函数化后才能确定性测试 500ms 间隔、3 连败停、取消；组件只保留 UI 状态</td></tr>
+    <tr><td>D26</td><td>CSV <code>revokeObjectURL</code> 延迟 1s</td><td>立即 revoke 可能在 Safari / Firefox 启动下载前释放 Blob URL</td></tr>
+    <tr><td>D25</td><td>文档按「production 无审批门、自动部署；需要时手动配置」陈述</td><td>文档不得写不存在的门；不擅自改变已授权的发布节奏</td></tr>
+    <tr><td>D27</td><td>走补丁版本 v3.1.1，不改写 v3.1.0 tag</td><td>已发布版本保持不可变；新增测试与修正按语义化版本递增</td></tr>
+  </table>
+
+  <h2>3. 做了什么</h2>
+  <h3>代码与测试</h3>
+  <ul>
+    <li><code>src/lib/batch.ts</code> 新增 <code>runBatch</code>：顺序执行、条间隔、连续失败阈值、取消在下一个目标前生效。</li>
+    <li><code>src/lib/batch.test.ts</code> 新增 4 项测试：间隔顺序、3 连败停止、成功重置计数、取消后不再发起下一目标。单测从 40 → 44。</li>
+    <li><code>src/components/BatchPanel.vue</code> 改用 <code>runBatch</code>；CSV 下载延迟 1s revoke。</li>
+    <li>离线库隐私文案统一为「随站点同源加载，不向第三方发送目标 IP」（<code>content/site.json</code> / README / docs）。</li>
+  </ul>
+  <h3>台账与文档</h3>
+  <ul>
+    <li><code>test_ledger.md</code>：68 → 81 断言；删除「项目无测试框架」；批量接缝证据改为 runBatch 单测。</li>
+    <li><code>docs/ci-cd.md</code>：按 <code>gh api environments</code> 实际状态改写 production 审批门；图补 e2e；分支模型注明仓库仅 main。</li>
+    <li><code>.agent/memory/</code> 7 文件与 <code>.agent/skills/</code> 3 件同步 v3.0 / v3.1 / v3.1.1 事实；AGENTS / CLAUDE 入口按当前基线重建。</li>
+  </ul>
+
+  <h2>4. 链路图</h2>
+<pre>BatchPanel.run()
+  └─ runBatch(targets, { query: queryIp, onResult, isCancelled })
+       ├─ for target of targets
+       │    ├─ isCancelled() ? return
+       │    ├─ queryIp(target)
+       │    │    ├─ antping ∥ ip.net.coffee → mergePrimary
+       │    │    ├─ ipwho.is → ip-api（https 跳过）→ qqwry.dat
+       │    │    └─ 失败 → note + 来源标注
+       │    ├─ onResult({ target, info }) / onResult({ target, error })
+       │    ├─ 连续失败 ≥3 ? return
+       │    └─ i &lt; last &amp;&amp; !cancelled ? sleep(500)
+       └─ 返回后 running=false；CSV 从 results 生成（BOM + 引号转义）</pre>
+
+  <h2>5. 验证证据（2026-12-02 实测）</h2>
+  <table>
+    <tr><th>项</th><th>命令</th><th>结果</th></tr>
+    <tr><td>Lint / 类型</td><td><code>npm run lint</code> / <code>typecheck</code></td><td class="ok">全绿</td></tr>
+    <tr><td>单元/夹具</td><td><code>npm run test:coverage</code></td><td class="ok">44/44；lines 96.55% / functions 91.83% / branches 80.57%</td></tr>
+    <tr><td>构建</td><td><code>npm run build</code></td><td class="ok">初始 JS gzip 98.87 kB；CSS 14.26 kB；MapView 45.77 kB</td></tr>
+    <tr><td>E2E</td><td><code>BASE_URL=http://localhost:4173 node .verify/verify-ui.mjs</code></td><td class="ok">81/81（预览静态产物）</td></tr>
+    <tr><td>SEO</td><td><code>node .verify/seo-check.mjs</code></td><td class="ok">16/16</td></tr>
+    <tr><td>Lighthouse</td><td>preview</td><td class="ok">92 / 100 / 100；CLS 0；LCP 3.2s；TBT 100ms</td></tr>
+    <tr><td>压测</td><td><code>node .verify/load-probe.mjs</code></td><td class="ok">index 2596.6 QPS / P95 10.56ms；bundle 706.6 QPS / P95 31.53ms；0 err</td></tr>
+    <tr><td>CI</td><td>GitHub Actions run 46736167346</td><td class="ok">quality / build / test / security / e2e 5/5；E2E 81/81</td></tr>
+    <tr><td>部署</td><td>Pages run 46736132739</td><td class="ok">success</td></tr>
+    <tr><td>线上</td><td><code>node .verify/online-check.mjs</code></td><td class="ok">7/7；sitemap / robots / og / qqwry.dat 均 200</td></tr>
+    <tr><td>Release</td><td><code>gh release view v3.1.1</code></td><td class="ok">tag v3.1.1 = 56593da</td></tr>
+  </table>
+
+  <h2>6. 审查闭环</h2>
+  <table>
+    <tr><th>轮次</th><th>结论</th><th>处置</th></tr>
+    <tr><td>第 1 轮（只读 reviewer）</td><td class="warn">Request Changes</td><td>5 项 Required：台账 68→81、「无测试框架」、截图路径、change-index 待提交、批量覆盖声明；全部修复</td></tr>
+    <tr><td>第 2 轮（定向复验）</td><td class="warn">Request Changes</td><td>2 项本机台账：AGENTS/CLAUDE 仍写 v3.1.0/40 单测；tested-scope 未随提交入库；已修复</td></tr>
+    <tr><td>第 3 轮（定向复验）</td><td class="ok">Approve</td><td>两项关闭，无未闭环项；runBatch 与 BatchPanel 等价性已确认</td></tr>
+  </table>
+
+  <h2>7. 风险与回滚</h2>
+  <ul>
+    <li>回滚点：v3.1.0 <code>b2e08b1</code>。回滚方式：<code>git revert &lt;bad-sha&gt; &amp;&amp; git push origin main</code>，或在 Actions 手动 Deploy 填旧 SHA。</li>
+    <li>静态站无数据与后端状态，回滚不涉及迁移；Pages 部署约 40-60s。</li>
+    <li>批量取消仍在下一个目标前生效，在途请求不中断（受 10s 超时约束）。</li>
+  </ul>
+
+  <h2>8. 已知限制</h2>
+  <ul>
+    <li>CSV 下载时序修复未在 Safari / Firefox 真机复测。</li>
+    <li>离线库仍全量懒加载（27.5MB，超时 120s）；Pages 实测支持 Range 206，分段加载列为评估项。</li>
+    <li>Lighthouse 与压测为本地 preview 数值，不代表 Pages CDN 与真机 GPU。</li>
+    <li>reduced-motion 的「运行中动画」断言在稳态下接近恒真，CSS 过渡断言有效；列为后续改进。</li>
+  </ul>
+
+  <h2>9. 测验（自测记录 10/10）</h2>
+  <div class="quiz-q">Q1（选择）为什么原 E2E 的「批量完成 2 条」断言不能证明查询成功？</div>
+  <p class="quiz-a">A. 行数断言会被失败项同样满足：<code>runBatch</code> 在 catch 里也 push 结果行，两条全失败时表格仍有 2 行。必须另测成功语义（info 存在 / 来源非空）。</p>
+
+  <div class="quiz-q">Q2（简答）runBatch 的三个关键语义参数是什么？</div>
+  <p class="quiz-a">A. 条间隔 500ms；连续失败阈值 3（达到即停止后续目标）；取消检查（每个目标前 + 等待前），取消后不再发起下一目标。</p>
+
+  <div class="quiz-q">Q3（判断）把循环抽到 lib 层后，BatchPanel 的行为发生了变化。</div>
+  <p class="quiz-a">A. 错。顺序、间隔、3 连败停、取消与进度计数均保持等价；抽出的目的是让这些语义可确定性单测。</p>
+
+  <div class="quiz-q">Q4（选择）为什么 3D 倾斜不用 <code>(hover: hover) and (pointer: fine)</code> 判定？</div>
+  <p class="quiz-a">A. Linux headless（CI）与 Windows 桌面对该媒体查询的返回值不一致，会导致 E2E 假失败；改用 <code>PointerEvent.pointerType === 'mouse'</code>，鼠标/触摸/触控笔语义准确。</p>
+
+  <div class="quiz-q">Q5（简答）3D E2E 断言为什么要 <code>scrollIntoView</code> + 轮询？</div>
+  <p class="quiz-a">A. 面板可能在视口外导致鼠标事件不命中；spring 在慢 runner 上 350ms 内未推进。滚动就位 + 轮询 transform 变化（≤2s）消除位置与时序假阴性。</p>
+
+  <div class="quiz-q">Q6（选择）离线库的正确隐私表述是？</div>
+  <p class="quiz-a">A. 「随站点同源加载，命中查询在浏览器内完成，不向第三方发送目标 IP」。加载 qqwry.dat 本身是同源网络请求，不能说「不产生任何网络请求」。</p>
+
+  <div class="quiz-q">Q7（判断）当前 push main 会等待人工审批后才部署。</div>
+  <p class="quiz-a">A. 错。<code>production</code> environment 无保护规则（2026-12-02 核实），push 后自动部署；需要审批门时在 Settings 配置 Required reviewers。</p>
+
+  <div class="quiz-q">Q8（简答）本仓库在 main 上如何留 CI 记录？</div>
+  <p class="quiz-a">A. <code>ci.yml</code> 配置了 <code>branches-ignore: [main]</code>，main push 不自动触发；需 <code>gh workflow run ci.yml --ref main</code> 手动 dispatch，再 watch 五个 job。</p>
+
+  <div class="quiz-q">Q9（简答）release 创建失败 422 的常见原因与正确顺序？</div>
+  <p class="quiz-a">A. tag 未推送或与 <code>--target</code> 冲突。先 <code>git tag vX.Y.Z &amp;&amp; git push origin vX.Y.Z</code>，再 <code>gh release create vX.Y.Z --verify-tag --notes-file ...</code>。</p>
+
+  <div class="quiz-q">Q10（简答）本次回滚点与回滚命令？</div>
+  <p class="quiz-a">A. 回滚点 <code>b2e08b1</code>（v3.1.0）；<code>git revert &lt;bad-sha&gt; &amp;&amp; git push origin main</code>，或 Actions 手动 Deploy 填 b2e08b1。</p>
+
+  <p style="margin-top:18px"><b>自测记录</b>：10 题全对（10/10，通过标准 ≥8/10）。关键边界（批量失败行、production 审批、CI main 触发、Range 实测）均能复述并对应到代码/文档行。</p>
+</main>
+</body>
+</html>

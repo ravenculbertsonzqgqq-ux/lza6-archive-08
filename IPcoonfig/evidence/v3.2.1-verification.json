@@ -1,0 +1,29 @@
+{
+  "version": "3.2.1",
+  "date": "2026-12-02",
+  "unit": {
+    "total": 74,
+    "files": 5,
+    "filesDetail": { "registry": 14, "ipQuery": 38, "geo": 7, "qqwry": 7, "batch": 8 },
+    "lines": 98.4,
+    "functions": 97.14,
+    "branches": 83.94
+  },
+  "e2e": { "total": 90, "passed": 90, "base": "http://localhost:4173 (vite preview)" },
+  "seo": { "total": 16, "passed": 16 },
+  "lint": "pass",
+  "typecheck": "pass",
+  "build": { "initialJsGzipKb": 100.88, "cssGzipKb": 14.28 },
+  "fixes": [
+    "R1: E2E degraded path (blocked registry sources, main result intact, block hidden)",
+    "R2: findAbuseEmail nested recursion (RIPE fixture)",
+    "R3: diverseSources judged by country code, not country name strings",
+    "S1: illegal IP asserts zero fetch",
+    "S2: bootstrap inflight single-flight under concurrency",
+    "S3: vcard without email keeps recursing",
+    "S4: IPv4 boundary 0.0.0.0 / 255.255.255.255",
+    "RIPEstat sourceapp=ipcoonfig",
+    "E2E settle() layout stabilization before coordinate measurement",
+    "E2E initial tile assertion measures DOM mount, not amap CDN payload"
+  ]
+}

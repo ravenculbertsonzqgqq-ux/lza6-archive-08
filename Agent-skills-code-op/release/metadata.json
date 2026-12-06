@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "skill": "production-delivery-orchestrator",
+  "version": "1.7.0",
+  "tag": "v1.7.0",
+  "title": "v1.7.0｜可审计治理、隔离客户端与真实证据加固",
+  "previous_release": "v1.6.0",
+  "release_notes": "docs/releases/v1.7.0.md",
+  "source_date": "2026-07-18",
+  "compatibility": {
+    "native_targets": [
+      "codex",
+      "claude-code",
+      "agent-skills"
+    ],
+    "bridge_targets": [
+      "AGENTS.md",
+      "CLAUDE.md",
+      "GEMINI.md",
+      "GitHub Copilot",
+      "Cursor",
+      "Windsurf",
+      "Cline"
+    ]
+  },
+  "attestation": {
+    "provider": "github-attestation",
+    "required": true,
+    "subject": "release-zip",
+    "verify_command": "gh attestation verify <release-zip> --repo lza6/Agent-skills-code-op"
+  }
+}

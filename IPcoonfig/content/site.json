@@ -1,0 +1,40 @@
+{
+  "name": "IPcoonfig",
+  "tagline": "IP 归属查询与地图定位",
+  "url": "https://lza6.github.io/IPcoonfig/",
+  "description": "免费在线查询 IP 或域名的归属地、ASN、运营商、风险评分与代理/服务器识别，支持 IPv4 / IPv6 与地图定位，无需 API Key。",
+  "sources": [
+    "antping（主源）",
+    "ip.net.coffee（主源，安全分析增强）",
+    "ipwho.is（兜底）",
+    "ip-api（兜底，仅 http）",
+    "纯真 IP 库（离线兜底）",
+    "OpenStreetMap（地址增强）"
+  ],
+  "faq": [
+    {
+      "q": "IP 归属地查询能精确到街道吗？",
+      "a": "不能。归属地来自 IP 数据库，精度通常到区县或城市级；地图坐标是 IP 库登记坐标，不代表设备真实位置。街道级信息仅来自 OpenStreetMap 反向地理编码的参考地址。"
+    },
+    {
+      "q": "查询 IP 需要 API Key 或登录吗？",
+      "a": "不需要。页面无后端，浏览器并行请求 antping 与 ip.net.coffee 两个主源；主源不可用时自动切换 ipwho.is / ip-api 兜底，仍失败则回落到随站点分发的纯真 IP 离线库，并标注实际来源。"
+    },
+    {
+      "q": "支持 IPv6 和域名查询吗？",
+      "a": "支持 IPv4、IPv6 和域名。输入域名会先解析为 IP 再查询归属，IPv6 地址可直接粘贴查询。"
+    },
+    {
+      "q": "风险评分和安全分析代表什么？",
+      "a": "风险分来自 Scamalytics 的 0–100 分档；安全分析表逐项列出各数据源是否判定为代理、服务器、滥用类型与评分，仅供排查参考。"
+    },
+    {
+      "q": "查询历史会上传到服务器吗？",
+      "a": "不会。站点没有后端；查询历史与 antping 匿名令牌只保存在本机浏览器 localStorage。查询目标会发送至 antping、ip.net.coffee、ipwho.is、ip-api 与 OpenStreetMap 等数据源；纯真离线库随站点同源加载，命中查询在本机浏览器内完成，不会把目标 IP 发送给第三方。"
+    },
+    {
+      "q": "为什么 ip-api 兜底有时不可用？",
+      "a": "ip-api 免费接口不支持 https。站点部署在 https 下时会自动跳过该兜底源，ipwho.is 仍可用，结果中会标注降级原因。"
+    }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "task_id": "hot-update-drill",
+  "status": "done",
+  "result": "passed",
+  "timestamp": "2026-11-03T04:04:28+0800",
+  "baseline_commit": "4b43a69",
+  "duration_sec": 21.8,
+  "commands_executed": [
+    {
+      "cmd": "python scripts/hot_update_drill.py --skip-slow",
+      "exit_code": 0,
+      "raw_output_tail": "[PASS] B01_two_workers_ready  — p1=45810 ready=True p2=45811 ready=True\n[PASS] B02_shared_cache_and_token  — token_same=True cache=sqlite:C:\\Users\\ADMINI~1.DES\\AppData\\Local\\Temp\\cfsolve-roll-wsp9qqig\\cache\n[PASS] B03_restart_shutdown_202_exit0  — http=202 exit=0\n[PASS] B04_restarted_worker_ready  — port=45810\n[PASS] B05_restarted_worker_serves  — /metrics -> 200\n[PASS] B06_other_worker_zero_failures_during_roll  — ok=84 fail=0 errors=[]\n[PASS] C01_spare_worker_ready  — port=46021\n[PASS] C02_old_still_serving_before_cutover  — /health -> 200\n[PASS] C03_old_drained_after_new_ready  — http=202 exit=0\n[PASS] C04_new_serving_after_cutover  — /metrics -> 200\n[PASS] B07_no_traceback_in_logs\n"
+    }
+  ],
+  "files_changed": [],
+  "tests": [
+    {
+      "name": "B01_two_workers_ready",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "p1=45810 ready=True p2=45811 ready=True"
+    },
+    {
+      "name": "B02_shared_cache_and_token",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "token_same=True cache=sqlite:C:\\Users\\ADMINI~1.DES\\AppData\\Local\\Temp\\cfsolve-roll-wsp9qqig\\cache"
+    },
+    {
+      "name": "B03_restart_shutdown_202_exit0",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "http=202 exit=0"
+    },
+    {
+      "name": "B04_restarted_worker_ready",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "port=45810"
+    },
+    {
+      "name": "B05_restarted_worker_serves",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "/metrics -> 200"
+    },
+    {
+      "name": "B06_other_worker_zero_failures_during_roll",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "ok=84 fail=0 errors=[]"
+    },
+    {
+      "name": "C01_spare_worker_ready",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "port=46021"
+    },
+    {
+      "name": "C02_old_still_serving_before_cutover",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "/health -> 200"
+    },
+    {
+      "name": "C03_old_drained_after_new_ready",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "http=202 exit=0"
+    },
+    {
+      "name": "C04_new_serving_after_cutover",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": "/metrics -> 200"
+    },
+    {
+      "name": "B07_no_traceback_in_logs",
+      "type": "e2e",
+      "status": "pass",
+      "evidence": ""
+    }
+  ],
+  "checks": [
+    {
+      "name": "B01_two_workers_ready",
+      "ok": true,
+      "detail": "p1=45810 ready=True p2=45811 ready=True"
+    },
+    {
+      "name": "B02_shared_cache_and_token",
+      "ok": true,
+      "detail": "token_same=True cache=sqlite:C:\\Users\\ADMINI~1.DES\\AppData\\Local\\Temp\\cfsolve-roll-wsp9qqig\\cache"
+    },
+    {
+      "name": "B03_restart_shutdown_202_exit0",
+      "ok": true,
+      "detail": "http=202 exit=0"
+    },
+    {
+      "name": "B04_restarted_worker_ready",
+      "ok": true,
+      "detail": "port=45810"
+    },
+    {
+      "name": "B05_restarted_worker_serves",
+      "ok": true,
+      "detail": "/metrics -> 200"
+    },
+    {
+      "name": "B06_other_worker_zero_failures_during_roll",
+      "ok": true,
+      "detail": "ok=84 fail=0 errors=[]"
+    },
+    {
+      "name": "C01_spare_worker_ready",
+      "ok": true,
+      "detail": "port=46021"
+    },
+    {
+      "name": "C02_old_still_serving_before_cutover",
+      "ok": true,
+      "detail": "/health -> 200"
+    },
+    {
+      "name": "C03_old_drained_after_new_ready",
+      "ok": true,
+      "detail": "http=202 exit=0"
+    },
+    {
+      "name": "C04_new_serving_after_cutover",
+      "ok": true,
+      "detail": "/metrics -> 200"
+    },
+    {
+      "name": "B07_no_traceback_in_logs",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "coverage_summary": null,
+  "seams_touched": [
+    "进程生命周期：启动 → ready → /shutdown(202) → 排空 → exit 0",
+    "多 worker 可用性：逐个摘 vs 同时摘"
+  ],
+  "mock_scenarios_covered": [],
+  "browser_validation": null,
+  "limitations": [
+    "本机多进程语义：没有真负载均衡/反向代理，端口切换由操作者完成",
+    "容器滚动另行验证：evidence/v47-container.md §5/§6",
+    "--skip-slow 时 A 段（排空）未执行"
+  ]
+}

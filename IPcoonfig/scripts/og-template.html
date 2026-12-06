@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      @font-face {
+        font-family: "Space Grotesk OG";
+        src: url("../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2")
+          format("woff2");
+        font-weight: 300 700;
+      }
+      @font-face {
+        font-family: "JetBrains Mono OG";
+        src: url("../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2")
+          format("woff2");
+        font-weight: 100 800;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        color: #dde5dd;
+        background-color: #0a0f0d;
+        background-image:
+          radial-gradient(
+            760px 420px at 82% 18%,
+            rgba(255, 138, 61, 0.15),
+            transparent 68%
+          ),
+          radial-gradient(
+            620px 420px at 16% 92%,
+            rgba(45, 212, 191, 0.12),
+            transparent 70%
+          ),
+          repeating-linear-gradient(
+            0deg,
+            rgba(163, 176, 164, 0.08) 0 1px,
+            transparent 1px 48px
+          ),
+          repeating-linear-gradient(
+            90deg,
+            rgba(163, 176, 164, 0.08) 0 1px,
+            transparent 1px 48px
+          );
+        font-family: "Space Grotesk OG", "Microsoft YaHei", sans-serif;
+        position: relative;
+      }
+      .frame {
+        position: absolute;
+        inset: 26px;
+        border: 1px solid rgba(163, 176, 164, 0.28);
+      }
+      .tick {
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        border-color: rgba(221, 229, 221, 0.5);
+        border-style: solid;
+      }
+      .tick.tl {
+        top: 20px;
+        left: 20px;
+        border-width: 1px 0 0 1px;
+      }
+      .tick.tr {
+        top: 20px;
+        right: 20px;
+        border-width: 1px 1px 0 0;
+      }
+      .tick.bl {
+        bottom: 20px;
+        left: 20px;
+        border-width: 0 0 1px 1px;
+      }
+      .tick.br {
+        bottom: 20px;
+        right: 20px;
+        border-width: 0 1px 1px 0;
+      }
+      .brand {
+        position: absolute;
+        top: 58px;
+        left: 72px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .brand-dot {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #ff8a3d;
+        box-shadow: 0 0 24px rgba(255, 138, 61, 0.7);
+      }
+      .brand-name {
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+      .brand-sub {
+        font-family: "JetBrains Mono OG", monospace;
+        font-size: 13px;
+        color: #82928a;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+      .eyebrow {
+        position: absolute;
+        top: 150px;
+        left: 72px;
+        font-family: "JetBrains Mono OG", monospace;
+        font-size: 13px;
+        letter-spacing: 0.28em;
+        color: #82928a;
+        text-transform: uppercase;
+      }
+      h1 {
+        position: absolute;
+        top: 186px;
+        left: 72px;
+        width: 620px;
+        font-size: 68px;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        font-weight: 700;
+      }
+      h1 span {
+        color: #ff8a3d;
+      }
+      .subtitle {
+        position: absolute;
+        top: 352px;
+        left: 74px;
+        width: 560px;
+        font-family: "Microsoft YaHei", sans-serif;
+        font-size: 22px;
+        line-height: 1.65;
+        color: #a3b0a4;
+      }
+      .chips {
+        position: absolute;
+        left: 74px;
+        bottom: 88px;
+        display: flex;
+        gap: 12px;
+      }
+      .chip {
+        font-family: "JetBrains Mono OG", monospace;
+        font-size: 14px;
+        color: #dde5dd;
+        border: 1px solid rgba(163, 176, 164, 0.34);
+        border-radius: 4px;
+        padding: 6px 14px;
+      }
+      .chip.accent {
+        color: #ff8a3d;
+        border-color: rgba(255, 138, 61, 0.5);
+        background: rgba(255, 138, 61, 0.08);
+      }
+      .foot {
+        position: absolute;
+        left: 74px;
+        bottom: 46px;
+        font-family: "JetBrains Mono OG", monospace;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        color: #82928a;
+      }
+      .orbit {
+        position: absolute;
+        top: 74px;
+        right: 36px;
+        width: 480px;
+        height: 480px;
+      }
+      .orbit .ring {
+        position: absolute;
+        inset: 0;
+        border: 1px solid rgba(45, 212, 191, 0.22);
+        border-radius: 50%;
+        transform: rotateX(62deg) rotateZ(-14deg);
+      }
+      .orbit .ring.r2 {
+        inset: 54px;
+        border-color: rgba(255, 138, 61, 0.22);
+      }
+      .orbit .ring.r3 {
+        inset: 112px;
+        border-color: rgba(163, 176, 164, 0.18);
+      }
+      .sphere {
+        position: absolute;
+        inset: 96px;
+        border-radius: 50%;
+        background:
+          radial-gradient(
+            circle at 34% 30%,
+            rgba(221, 229, 221, 0.16),
+            transparent 42%
+          ),
+          radial-gradient(
+            circle at 60% 68%,
+            rgba(45, 212, 191, 0.18),
+            transparent 55%
+          ),
+          #101815;
+        border: 1px solid rgba(163, 176, 164, 0.24);
+        box-shadow: inset -26px -20px 60px rgba(0, 0, 0, 0.6);
+      }
+      .sphere::before,
+      .sphere::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 1px solid rgba(163, 176, 164, 0.18);
+        transform: rotate(28deg) scaleX(0.46);
+      }
+      .sphere::after {
+        transform: rotate(-24deg) scaleX(0.72);
+      }
+      .marker {
+        position: absolute;
+        top: 190px;
+        right: 250px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #ff8a3d;
+        box-shadow:
+          0 0 0 6px rgba(255, 138, 61, 0.14),
+          0 0 26px rgba(255, 138, 61, 0.8);
+      }
+      .readout {
+        position: absolute;
+        right: 64px;
+        bottom: 96px;
+        text-align: right;
+      }
+      .readout .ip {
+        font-family: "JetBrains Mono OG", monospace;
+        font-size: 42px;
+        font-weight: 700;
+        color: #ff8a3d;
+        letter-spacing: -0.02em;
+      }
+      .readout .meta {
+        margin-top: 8px;
+        font-family: "JetBrains Mono OG", monospace;
+        font-size: 12px;
+        letter-spacing: 0.18em;
+        color: #82928a;
+        text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame"></div>
+    <span class="tick tl"></span>
+    <span class="tick tr"></span>
+    <span class="tick bl"></span>
+    <span class="tick br"></span>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span class="brand-name">IPcoonfig</span>
+      <span class="brand-sub">Position Report</span>
+    </div>
+    <div class="eyebrow">IP Geolocation · ASN · Risk</div>
+    <h1>IP 归属地查询<br /><span>与地图定位</span></h1>
+    <p class="subtitle">
+      输入 IP
+      或域名，查询归属地、ASN、运营商、风险评分与安全分析，并在地图上定位。
+    </p>
+    <div class="chips">
+      <span class="chip">IPv4 / IPv6</span>
+      <span class="chip">ASN</span>
+      <span class="chip">风险检测</span>
+      <span class="chip accent">无需 API Key</span>
+    </div>
+    <div class="foot">FREE · NO BACKEND · MAP READY</div>
+    <div class="orbit">
+      <span class="ring"></span>
+      <span class="ring r2"></span>
+      <span class="ring r3"></span>
+      <span class="sphere"></span>
+      <span class="marker"></span>
+    </div>
+    <div class="readout">
+      <div class="ip">8.8.8.8</div>
+      <div class="meta">Google LLC · AS15169 · US</div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,101 @@
+{
+  "task": "IPcoonfig UI rework v2 — full closure (E2E, audit, deploy, release)",
+  "date": "2026-12-01",
+  "nodes": [
+    {
+      "id": "T1-engineering-skeleton",
+      "status": "done",
+      "files": ["policy.md", "workflow_status.md", "test_ledger.md", "evidence/rework-v2-closure.json"],
+      "note": "gates defined with hard numbers per policy.md"
+    },
+    {
+      "id": "T2-e2e-expansion",
+      "status": "done",
+      "files": [".verify/verify-ui.mjs", ".verify/verify-ui-result.json"],
+      "commands": [{ "cmd": "node .verify/verify-ui.mjs", "exit_code": 0, "output_summary": "52/52 passed (own chrome instance, random debug port)" }],
+      "coverage": {
+        "functional": 21,
+        "interaction_real_path": 7,
+        "accessibility_contrast": 22,
+        "reduced_motion": 2
+      },
+      "defects_found_and_fixed": [
+        { "issue": "light risk badge contrast 4.22", "fix": "--good #15803d -> #166534 (6.00)" },
+        { "issue": "dark muted contrast 4.41", "fix": "--text-muted -> #82928a (5.36; risk-none 4.82)" },
+        { "issue": "light muted on input bg 4.28 / on bg-subtle 3.94", "fix": "--text-muted #6b7268 -> #5f665d (5.11 / 4.71)" },
+        { "issue": "chip hover 4.05", "fix": "color -> --accent-hover #9a3412 (5.71)" },
+        { "issue": "CDP Tab focus navigation requires rawKeyDown + fresh-page single Tab method", "fix": "assertion rewritten" }
+      ]
+    },
+    {
+      "id": "T3-independent-review",
+      "status": "done",
+      "rounds": [
+        {
+          "round": 1,
+          "verdict": "Request Changes",
+          "findings": {
+            "P0": [
+              "queryMyIp dead since v1: loading guard short-circuit in doSearch — fixed via runQuery split; e2e proof before=1.1.1.1 my=112.47.195.73",
+              "verify script attached to foreign Chrome on hardcoded port 9333 — fixed via --remote-debugging-port=0 + DevToolsActivePort"
+            ],
+            "P1": [
+              "MapView watch missing ip/address", "reverseGeocode race", "history localStorage hardening",
+              "fetch timeouts missing", "4 false-positive assertions", "3 light contrast failures"
+            ]
+          }
+        },
+        {
+          "round": 2,
+          "status": "pending-completion",
+          "note": "full re-review dispatched; a narrow re-verification agent runs in parallel"
+        }
+      ]
+    },
+    {
+      "id": "T5-build-and-e2e-green",
+      "status": "done",
+      "commands": [
+        { "cmd": "npm run build", "exit_code": 0, "output_summary": "built in 1.18s; CSS 36.44kB gzip 12.91; JS 270.29kB gzip 91.68" },
+        { "cmd": "node .verify/verify-ui.mjs", "exit_code": 0, "output_summary": "52/52 passed" }
+      ]
+    },
+    {
+      "id": "T6-merge-push-deploy",
+      "status": "done",
+      "commands": [
+        { "cmd": "gh api -X POST repos/lza6/IPcoonfig/pages -f build_type=workflow", "exit_code": 0, "output_summary": "Pages enabled" },
+        { "cmd": "gh run watch 46647720454", "exit_code": 0, "output_summary": "initial deploy success (33s)" },
+        { "cmd": "gh run view 46655135512", "exit_code": 0, "output_summary": "fix-version deploy: build+deploy both success" }
+      ],
+      "pushed_shas": ["b0700af", "e853b8a", "11fd4eb", "60c17f5"],
+      "live_url": "https://lza6.github.io/IPcoonfig/",
+      "rollback_point": "042fe26 (v1 initial commit)"
+    },
+    {
+      "id": "T7-online-e2e",
+      "status": "done",
+      "commands": [{ "cmd": "node .verify/online-check.mjs", "exit_code": 0, "output_summary": "7/7 passed on fix-version deployment" }],
+      "verified_online": [
+        "deep link ?ip=8.8.8.8 renders over HTTPS (antping primary works in production)",
+        "fonts loaded via document.fonts.ready", "light/dark accent tokens live", "assets served under /IPcoonfig/ subpath"
+      ]
+    },
+    {
+      "id": "T8-load-probe",
+      "status": "done",
+      "commands": [{ "cmd": "node .verify/load-probe.mjs", "exit_code": 0, "output_summary": "index 2584 QPS P95 10.97ms; bundle 532 QPS P95 47.37ms; 0% errors" }],
+      "env": "local vite preview, concurrency 20, 8s per target",
+      "limitations": ["relative-only numbers; no third-party API load"]
+    },
+    {
+      "id": "T9-release",
+      "status": "pending",
+      "note": "tag v2.0.0 + gh release after round-2 verdict"
+    }
+  ],
+  "git": {
+    "commits": ["ad7ce89", "b0700af", "e853b8a", "4692cd5", "11fd4eb", "60c17f5"],
+    "pushed_main": "60c17f5"
+  }
+}

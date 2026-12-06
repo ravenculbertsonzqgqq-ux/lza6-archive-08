@@ -1,0 +1,57 @@
+[
+  {
+    "name": "线上页面加载并完成查询流程",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "线上标题正确",
+    "ok": true,
+    "detail": "IPcoonfig · IP 归属地查询与地图定位 | ASN / 风险检测"
+  },
+  {
+    "name": "线上深链查询成功（HTTPS 下 antping/兜底源可用）",
+    "ok": true,
+    "detail": "result rendered"
+  },
+  {
+    "name": "线上结果 IP = 8.8.8.8",
+    "ok": true,
+    "detail": "8.8.8.8"
+  },
+  {
+    "name": "线上字体加载",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "线上亮色主题生效",
+    "ok": true,
+    "detail": "#c2410c"
+  },
+  {
+    "name": "线上风险画像分区渲染",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "线上源健康面板渲染（每源状态行）",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "线上查询足迹面板存在",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "线上暗色主题切换",
+    "ok": true,
+    "detail": "#ff8a3d"
+  },
+  {
+    "name": "线上泄漏检测面板可用",
+    "ok": true,
+    "detail": ""
+  }
+]

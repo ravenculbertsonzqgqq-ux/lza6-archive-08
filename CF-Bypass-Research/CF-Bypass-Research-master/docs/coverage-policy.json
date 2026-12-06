@@ -1,0 +1,373 @@
+{
+  "_note": [
+    "solver/ 的逐模块覆盖率门禁（v5.0.1 P1-4）。由 scripts/check-coverage.mjs 读取。",
+    "",
+    "为什么要有它：2026-11-04 审计实测 solver/ 整体 82% 达标，但 bootstrap.py 只有 38%、",
+    "engines.py 57% —— 一个整体数字把两块盲区平均掉了。而盲区里当场就藏着真缺陷：",
+    "bootstrap.py 的 `except (ValueError, SolveError)` 引用了未导入的 SolveError，",
+    "导致文档承诺的『缺依赖 → 友好提示 + exit 2』实际抛 NameError。",
+    "",
+    "口径：min = 该模块**本轮实测值的整数部分**（floor）。它防的是向下漂移，",
+    "不是逼人把数字做高。给某个模块加代码却不加测试 → 覆盖率掉下 min → CI 红，",
+    "这正是想要的信号。真的只能降门槛时，请在同一 commit 里写清理由。",
+    "",
+    "新增模块必须在 modules 里登记阈值，否则脚本直接报错：未登记 ≠ 无门槛。",
+    "",
+    "waiver 只给『在当前环境根本无法执行』的分支，且必须写清为什么测不到、",
+    "以及哪条用例覆盖了它能测到的那部分 —— 不许用 waiver 掩盖『懒得写测试』。"
+  ],
+  "modules": {
+    "captchas/__init__.py": {
+      "min": 100,
+      "why": "包入口。惰性导出，只执行到 _EXPORTS 定义（见 test_package_init_is_lazy…）"
+    },
+    "captchas/akamai/__init__.py": {
+      "min": 100,
+      "why": "包入口。惰性导出，只执行到 _EXPORTS 定义（见 test_package_init_is_lazy…）"
+    },
+    "captchas/akamai/solve.py": {
+      "min": 23,
+      "why": "浏览器驱动主体（launch_async + 真实挑战页）不可离线执行；纯函数与包结构由 tests/test_captchas_offline.py 覆盖"
+    },
+    "captchas/aliyun/__init__.py": {
+      "min": 44,
+      "why": "包入口。惰性导出，只执行到 _EXPORTS 定义（见 test_package_init_is_lazy…）"
+    },
+    "captchas/aliyun/_run.py": {
+      "min": 94,
+      "why": "子进程入口：main() 的结果行契约由测试覆盖"
+    },
+    "captchas/aliyun/gap_cv.py": {
+      "min": 70,
+      "why": "经典 CV 缺口检测：合成图形可测（模板匹配坐标、退化分支，见 tests/test_captcha_pure.py）；真实滑块图仍需真机样本。实测 71.1。"
+    },
+    "captchas/aliyun/gap_vlm.py": {
+      "min": 0,
+      "why": "需要付费视觉 API（policy §2 付费预算 0），离线不可执行"
+    },
+    "captchas/aliyun/gap_yolo.py": {
+      "min": 0,
+      "why": "需要 ONNX 权重（.gitignore 排除）+ cv2 推理，离线不可执行"
+    },
+    "captchas/aliyun/solve.py": {
+      "min": 14,
+      "why": "浏览器驱动主体（launch_async + 真实挑战页）不可离线执行；纯函数与包结构由 tests/test_captchas_offline.py 覆盖"
+    },
+    "captchas/arkose/__init__.py": {
+      "min": 100,
+      "why": "包入口。惰性导出，只执行到 _EXPORTS 定义（见 test_package_init_is_lazy…）"
+    },
+    "captchas/arkose/predict.py": {
+      "min": 34,
+      "why": "ONNX 前处理的纯函数可测（EVP 派生、pair 判定）；真实推理需要模型权重，仓库不含。实测 35.3。"
+    },
+    "captchas/arkose/solve.py": {
+      "min": 7,
+      "why": "浏览器驱动主体（launch_async + 真实挑战页）不可离线执行；纯函数与包结构由 tests/test_captchas_offline.py 覆盖"
+    },
+    "captchas/awswaf/__init__.py": {
+      "min": 100,
+      "why": "包入口。惰性导出，只执行到 _EXPORTS 定义（见 test_package_init_is_lazy…）"
+    },
+    "captchas/awswaf/_selfcheck.py": {
+      "min": 15,
+      "why": "运维自检入口：只做导入与参数拼装，无浏览器逻辑"
+    },
+    "captchas/awswaf/solve.py": {
+      "min": 25,
+      "why": "浏览器驱动主体（launch_async + 真实挑战页）不可离线执行；纯函数与包结构由 tests/test_captchas_offline.py 覆盖"
+    },
+    "captchas/botguard/__init__.py": {
+      "min": 100,
+      "why": "包入口。惰性导出，只执行到 _EXPORTS 定义（见 test_package_init_is_lazy…）"
+    },
+    "captchas/botguard/solve.py": {
+      "min": 17,
+      "why": "浏览器驱动主体（launch_async + 真实挑战页）不可离线执行；纯函数与包结构由 tests/test_captchas_offline.py 覆盖"
+    },
+    "captchas/cloudflare/__init__.py": {
+      "min": 100,
+      "why": "包入口。惰性导出，只执行到 _EXPORTS 定义（见 test_package_init_is_lazy…）"
+    },
+    "captchas/cloudflare/_selfcheck.py": {
+      "min": 33,
+      "why": "运维自检入口：只做导入与参数拼装，无浏览器逻辑"
+    },
+    "captchas/cloudflare/solve.py": {
+      "min": 27,
+      "why": "浏览器驱动主体（launch_async + 真实挑战页）不可离线执行；纯函数与包结构由 tests/test_captchas_offline.py 覆盖"
+    },
+    "captchas/common/__init__.py": {
+      "min": 100,
+      "why": "包入口。惰性导出，只执行到 _EXPORTS 定义（见 test_package_init_is_lazy…）"
+    },
+    "captchas/common/browser.py": {
+      "min": 52,
+      "why": "纯逻辑：选择器解析 / route glob / 浏览器参数"
+    },
+    "captchas/common/looplock.py": {
+      "min": 100,
+      "why": "跨事件循环锁，已在 test_captchas_offline + test_multicaptcha 覆盖"
+    },
+    "captchas/common/mistral.py": {
+      "min": 55,
+      "why": "KeyPool 轮转/去重/冷却纯逻辑（网络调用部分不在口径内）"
+    },
+    "captchas/datadome/__init__.py": {
+      "min": 100,
+      "why": "包入口。惰性导出，只执行到 _EXPORTS 定义（见 test_package_init_is_lazy…）"
+    },
+    "captchas/datadome/_selfcheck.py": {
+      "min": 33,
+      "why": "运维自检入口：只做导入与参数拼装，无浏览器逻辑"
+    },
+    "captchas/datadome/solve.py": {
+      "min": 42,
+      "why": "浏览器驱动主体（launch_async + 真实挑战页）不可离线执行；纯函数与包结构由 tests/test_captchas_offline.py 覆盖"
+    },
+    "captchas/hcaptcha/__init__.py": {
+      "min": 44,
+      "why": "包入口。惰性导出，只执行到 _EXPORTS 定义（见 test_package_init_is_lazy…）"
+    },
+    "captchas/hcaptcha/image_solve.py": {
+      "min": 33,
+      "why": "浏览器驱动主体（launch_async + 真实挑战页）不可离线执行；纯函数与包结构由 tests/test_captchas_offline.py 覆盖"
+    },
+    "captchas/hcaptcha/solve.py": {
+      "min": 15,
+      "why": "浏览器驱动主体（launch_async + 真实挑战页）不可离线执行；纯函数与包结构由 tests/test_captchas_offline.py 覆盖"
+    },
+    "captchas/perimeterx/__init__.py": {
+      "min": 100,
+      "why": "包入口。惰性导出，只执行到 _EXPORTS 定义（见 test_package_init_is_lazy…）"
+    },
+    "captchas/perimeterx/renderers/__init__.py": {
+      "min": 100,
+      "why": "包入口。惰性导出，只执行到 _EXPORTS 定义（见 test_package_init_is_lazy…）"
+    },
+    "captchas/perimeterx/renderers/outlook.py": {
+      "min": 56,
+      "why": "Fluent 下拉的选择器回退/索引夹取可测；完整表单导航需要真实 Outlook 页面。实测 57.6。"
+    },
+    "captchas/perimeterx/solve.py": {
+      "min": 18,
+      "why": "浏览器驱动主体（launch_async + 真实挑战页）不可离线执行；纯函数与包结构由 tests/test_captchas_offline.py 覆盖"
+    },
+    "captchas/recaptcha/__init__.py": {
+      "min": 44,
+      "why": "包入口。惰性导出，只执行到 _EXPORTS 定义（见 test_package_init_is_lazy…）"
+    },
+    "captchas/recaptcha/image_solve.py": {
+      "min": 38,
+      "why": "九宫格切片顺序可测（合成网格 + 假 keypool）；浏览器主体（launch_async + 真实挑战页）不可离线执行。实测 39.8。"
+    },
+    "captchas/recaptcha/onnx_classifier.py": {
+      "min": 47,
+      "why": "目标名归一与 letterbox 预处理可测；模型加权推理需要权重文件。实测 48.0。"
+    },
+    "captchas/recaptcha/solve.py": {
+      "min": 12,
+      "why": "浏览器驱动主体（launch_async + 真实挑战页）不可离线执行；纯函数与包结构由 tests/test_captchas_offline.py 覆盖"
+    },
+    "captchas/turnstile/__init__.py": {
+      "min": 44,
+      "why": "包入口。惰性导出，只执行到 _EXPORTS 定义（见 test_package_init_is_lazy…）"
+    },
+    "captchas/turnstile/solve.py": {
+      "min": 16,
+      "why": "浏览器驱动主体（launch_async + 真实挑战页）不可离线执行；纯函数与包结构由 tests/test_captchas_offline.py 覆盖"
+    },
+    "solver/_page_common.py": {
+      "min": 100,
+      "why": "两页共用的前端内核常量（v6.4 D1 去重）：模块体内只有字符串常量，没有分支；注入后的行为契约由 tests/test_statuspage.py 与 tests/test_console.py 逐条守住（setKV 还原 class / 无 innerHTML / getJSON 非 JSON 兜底）"
+    },
+    "solver/auth.py": {
+      "min": 85,
+      "why": "凭证入口；T-82 起门槛 85%（并发首启竞态/追加/OSError 分支已由 tests/test_auth_probe_gaps.py 覆盖）"
+    },
+    "solver/backends.py": {
+      "min": 93,
+      "why": "回落链与 TERMINAL_CODES 决定 SSRF 守卫会不会被绕过"
+    },
+    "solver/bootstrap.py": {
+      "min": 87,
+      "why": "参数解析/装配/信号/优雅退出；曾因这一块没有测试而漏掉 NameError（38% → 87%）"
+    },
+    "solver/cache.py": {
+      "min": 84,
+      "why": "落盘加密 + WAL + claims 抢占。P3-01 新增 MemoryStore/清理/权限错误分支测试后实测 86.35；min 上调到 84。"
+    },
+    "solver/cfsolve_backend.py": {
+      "min": 90,
+      "why": "纯协议后端：子进程调用与超时解析"
+    },
+    "solver/challenges.py": {
+      "min": 90,
+      "why": "clearance/turnstile/recaptcha/awswaf 四类收集器"
+    },
+    "solver/compat.py": {
+      "min": 97,
+      "why": "YesCaptcha 兼容层：映射/生命周期/上限；错一个字段名就会让对接方静默拿到空 solution"
+    },
+    "solver/console_html.py": {
+      "min": 100,
+      "why": "T-78 只读控制台的 HTML/JS 常量：与 statuspage.py 同性质（常量非逻辑），契约由 tests/test_console.py 的 9 条用例守住（401/无写面/CSP/no-store/不含 token/白名单渲染/四区块空态/无外部资源）"
+    },
+    "solver/detect.py": {
+      "min": 95,
+      "why": "防护识别；v6.4.3 新增 Shape 动态头族/seed 与 Akamai 脚本标记分支，实测 95.0% 是 floor；结论错=白烧 16-20s 浏览器（另有 test_detect_golden 兜住）"
+    },
+    "solver/engines.py": {
+      "min": 95,
+      "why": "引擎工厂的分支逻辑（按名选实现 / 统一上下文管理器 / launch 失败要 stop / 关闭失败不盖住真错误）与专有二进制无关，用**注入假模块**即可全路径覆盖 —— v6.2 起 tests/test_engines_factories.py 实测 100%。残留未覆盖的只剩『真实二进制启动后的行为』，那属于集成验证，不在模块覆盖率口径内"
+    },
+    "solver/errors.py": {
+      "min": 100,
+      "why": "错误码 → HTTP 映射是纯表，必须 100%"
+    },
+    "solver/eventlog.py": {
+      "min": 90,
+      "why": "GET /logs 的对外可读数据源；白名单漏一个字段就是信息泄露，必须高覆盖"
+    },
+    "solver/metrics.py": {
+      "min": 94,
+      "why": "Prometheus 文本渲染；指标说谎比没有指标更坏"
+    },
+    "solver/multicaptcha.py": {
+      "min": 88,
+      "why": "万盾嫁接层：类型分发/参数校验/成功谓词归一。求解器本体（captchas/）需 cloakbrowser 与真实挑战页，属真机验证范畴，不在本门槛口径内"
+    },
+    "solver/prewarm.py": {
+      "min": 92,
+      "why": "保活续期：退避 + 抖动"
+    },
+    "solver/probe.py": {
+      "min": 85,
+      "why": "逐跳重定向守卫；T-82 起门槛 85%（重定向链/熔断/无 Location/非 3xx/传输错误已由 tests/test_auth_probe_gaps.py 覆盖）"
+    },
+    "solver/proxypool.py": {
+      "min": 89,
+      "why": "按域粘性 + 冷却 + 出口 IP 变更失效"
+    },
+    "solver/pydoll_backend.py": {
+      "min": 83,
+      "why": "CDP 直连后端；未装 pydoll/Chrome 时只能测缺依赖分支"
+    },
+    "solver/client.py": {
+      "min": 81,
+      "why": "MCP 适配器的本地 HTTP 客户端：成功/HTTPError/URLError/fetch 摘要由 tests/test_mcp_server.py 覆盖；未覆盖的是少数兜底分支（title 缺失、spill 失败）"
+    },
+    "solver/mcp_server.py": {
+      "min": 88,
+      "why": "MCP stdio 协议层：initialize/tools/list/tools/call/5 工具/resources/main 循环由 tests/test_mcp_server.py 覆盖；未覆盖的是个别错误分支"
+    },
+    "solver/ratelimit.py": {
+      "min": 95,
+      "why": "按域令牌桶（默认关）：纯逻辑，tests/test_ratelimit.py 覆盖 refill/按域隔离/有界/默认关/缓存命中不消耗/路由侧计数"
+    },
+    "solver/request.py": {
+      "min": 98,
+      "why": "请求参数校验（D1 下沉的纯函数）：每个边界都直接对应一个对外 4xx 契约"
+    },
+    "solver/route.py": {
+      "min": 98,
+      "why": "route=auto 决策表：纯函数，没有理由低于 98"
+    },
+    "solver/service.py": {
+      "min": 85,
+      "why": "HTTP 层 + Solver 状态机。P3-01 新增鉴权/body/lines/host 分支测试后实测 86.1；min 上调到 85（留 1 点跨平台余量）。"
+    },
+    "solver/statuspage.py": {
+      "min": 100,
+      "why": "只读状态页的 HTML/JS 常量：它是常量不是逻辑，覆盖率天然 100%；契约由 test_observability 的 6 条页面用例守住（免鉴权/无数据/无外部资源/按钮真绑/转义）"
+    },
+    "solver/ui_tokens.py": {
+      "min": 100,
+      "why": "两页共用的视觉令牌常量（v6.3 页面去重）：模块加载即执行，没有分支；契约由 test_statuspage/test_console 的页面断言守住"
+    },
+    "solver/vendors.py": {
+      "min": 94,
+      "why": "厂商能力表的单一事实源（v6.2 从 detect/route 两处合并而来）。这表一旦与真实能力不一致，调用方会拿到假承诺或假拒绝 —— 由 tests/test_differential_oracle.py（81 例）+ test_multicaptcha 共同兜住"
+    },
+    "captchas/aliyun/co_test.py": {
+      "min": 0,
+      "why": "真机实验脚本（MOSS 批量产号/收码/截图验证），依赖外部 camoufox+真实手机号+出口池，离线不可测；0% 如实登记"
+    },
+    "captchas/aliyun/d1_client.py": {
+      "min": 0,
+      "why": "真机实验脚本（MOSS 批量产号/收码/截图验证），依赖外部 camoufox+真实手机号+出口池，离线不可测；0% 如实登记"
+    },
+    "captchas/aliyun/direct_sms_test.py": {
+      "min": 0,
+      "why": "真机实验脚本（MOSS 批量产号/收码/截图验证），依赖外部 camoufox+真实手机号+出口池，离线不可测；0% 如实登记"
+    },
+    "captchas/aliyun/moss_batch_200.py": {
+      "min": 0,
+      "why": "真机实验脚本（MOSS 批量产号/收码/截图验证），依赖外部 camoufox+真实手机号+出口池，离线不可测；0% 如实登记"
+    },
+    "captchas/aliyun/moss_slider_fast.py": {
+      "min": 0,
+      "why": "真机实验脚本（MOSS 批量产号/收码/截图验证），依赖外部 camoufox+真实手机号+出口池，离线不可测；0% 如实登记"
+    },
+    "captchas/aliyun/moss_slider_solver.py": {
+      "min": 0,
+      "why": "真机实验脚本（MOSS 批量产号/收码/截图验证），依赖外部 camoufox+真实手机号+出口池，离线不可测；0% 如实登记"
+    },
+    "captchas/aliyun/pending_collect.py": {
+      "min": 0,
+      "why": "真机实验脚本（MOSS 批量产号/收码/截图验证），依赖外部 camoufox+真实手机号+出口池，离线不可测；0% 如实登记"
+    },
+    "captchas/aliyun/refresh_bypass_test.py": {
+      "min": 0,
+      "why": "真机实验脚本（MOSS 批量产号/收码/截图验证），依赖外部 camoufox+真实手机号+出口池，离线不可测；0% 如实登记"
+    },
+    "captchas/aliyun/run_4.py": {
+      "min": 0,
+      "why": "真机实验脚本（MOSS 批量产号/收码/截图验证），依赖外部 camoufox+真实手机号+出口池，离线不可测；0% 如实登记"
+    },
+    "captchas/aliyun/single_v2.py": {
+      "min": 0,
+      "why": "真机实验脚本（MOSS 批量产号/收码/截图验证），依赖外部 camoufox+真实手机号+出口池，离线不可测；0% 如实登记"
+    },
+    "captchas/aliyun/single_v3.py": {
+      "min": 0,
+      "why": "真机实验脚本（MOSS 批量产号/收码/截图验证），依赖外部 camoufox+真实手机号+出口池，离线不可测；0% 如实登记"
+    },
+    "captchas/aliyun/solve_camoufox.py": {
+      "min": 0,
+      "why": "真机实验脚本（MOSS 批量产号/收码/截图验证），依赖外部 camoufox+真实手机号+出口池，离线不可测；0% 如实登记"
+    },
+    "captchas/aliyun/ui_verify.py": {
+      "min": 0,
+      "why": "真机实验脚本（MOSS 批量产号/收码/截图验证），依赖外部 camoufox+真实手机号+出口池，离线不可测；0% 如实登记"
+    },
+    "solver/stealth.py": {
+      "min": 85,
+      "why": "R-1 应用层注入脚本生成器：纯函数+JS 常量，离线单测覆盖（tests/test_stealth.py）；JS 执行路径需真机 A/B（见 计划书/R-1-自建stealth引擎方案.md §5）"
+    }
+  },
+  "_scopes": {
+    "solver/": {
+      "min": 80,
+      "why": "原 --cov-fail-under=80 的等价物；按范围单独算，不与 captchas/ 混平均"
+    },
+    "captchas/": {
+      "min": 28,
+      "why": "v6.5.1 实测 Windows 29.17% / Linux CI 28.55%（真机实验脚本经 _scope_exempts 剔除后）；floor 28 留 1 个点给平台差异（v5.0.1 曾因 Win/Linux 差 2 个点打红 CI）。原 20 是 v6.3 的 floor，835723e 引入 1612 句 0% 真机脚本后已无意义"
+    }
+  },
+  "_scope_exempts": {
+    "captchas/": [
+      "aliyun/co_test",
+      "aliyun/d1_client",
+      "aliyun/direct_sms_test",
+      "aliyun/moss_",
+      "aliyun/pending_collect",
+      "aliyun/refresh_bypass_test",
+      "aliyun/run_4",
+      "aliyun/single_v",
+      "aliyun/solve_camoufox",
+      "aliyun/ui_verify"
+    ]
+  }
+}

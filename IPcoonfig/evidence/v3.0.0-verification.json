@@ -1,0 +1,109 @@
+{
+  "task_id": "v3.0.0-verification",
+  "status": "verified-local",
+  "timestamp": "2026-12-02T01:15:00+08:00",
+  "version": "3.0.0",
+  "commands": [
+    {
+      "cmd": "npm run lint",
+      "exit_code": 0,
+      "summary": "ESLint + Prettier check 全绿"
+    },
+    {
+      "cmd": "npm run typecheck",
+      "exit_code": 0,
+      "summary": "vue-tsc -b 退出码 0"
+    },
+    {
+      "cmd": "npx vitest run src/lib/geo.test.ts src/lib/ipQuery.test.ts",
+      "exit_code": 0,
+      "summary": "2 files / 17 tests passed（v3 提交范围）"
+    },
+    {
+      "cmd": "npx vitest run --coverage --coverage.include=src/lib/ipQuery.ts --coverage.include=src/lib/geo.ts",
+      "exit_code": 0,
+      "summary": "lines 85.82% / functions 100% / branches 64.86%（阈值 60/60/50）"
+    },
+    {
+      "cmd": "npm run build",
+      "exit_code": 0,
+      "summary": "初始 JS 252.51 kB / gzip 94.54 kB；CSS 41.30 kB / gzip 14.01 kB；MapView chunk 154.03 kB / gzip 45.79 kB；cobe chunk 12.99 kB / gzip 5.95 kB"
+    },
+    {
+      "cmd": "node .verify/verify-ui.mjs",
+      "exit_code": 0,
+      "summary": "68/68 assertions passed（真实 headless Chrome：查询/交互/对比度/动效/3D/SEO/移动端）"
+    },
+    {
+      "cmd": "node .verify/seo-check.mjs",
+      "exit_code": 0,
+      "summary": "16/16 构建产物 SEO 断言通过"
+    },
+    {
+      "cmd": "npx lighthouse http://localhost:4173/ --only-categories=performance,accessibility,seo",
+      "exit_code": 0,
+      "summary": "Performance 90 / Accessibility 100 / SEO 100；CLS 0；LCP 3.26s；TBT 162ms"
+    },
+    {
+      "cmd": "node .verify/load-probe.mjs",
+      "exit_code": 0,
+      "summary": "index.html 2342.2 QPS / P95 11.78ms；bundle.js 598 QPS / P95 43.3ms；错误率 0%（20 并发 ×8s，本地 preview）"
+    },
+    {
+      "cmd": "npm audit --registry=https://registry.npmjs.org --omit=dev --audit-level=high",
+      "exit_code": 0,
+      "summary": "found 0 vulnerabilities（运行时依赖）"
+    }
+  ],
+  "tests": [
+    {"name": "unit+fixture", "type": "vitest", "status": "pass", "evidence": "17/17（v3 范围）"},
+    {"name": "E2E-UI", "type": "headless Chrome CDP", "status": "pass", "evidence": ".verify/verify-ui-result.json 68/68"},
+    {"name": "SEO build", "type": "node", "status": "pass", "evidence": ".verify/seo-check-result.json 16/16"},
+    {"name": "Lighthouse", "type": "Chrome", "status": "pass", "evidence": "90/100/100"},
+    {"name": "load probe", "type": "node", "status": "pass", "evidence": "P95 11.78/43.3ms, 0 err"}
+  ],
+  "files_changed": [
+    "package.json",
+    "package-lock.json",
+    "vite.config.ts",
+    "tsconfig.json",
+    "index.html",
+    "src/App.vue",
+    "src/components/SearchBar.vue",
+    "src/components/ResultPanel.vue",
+    "src/components/MapView.vue",
+    "src/components/OrbitalPlate.vue",
+    "src/components/GlobeView.vue",
+    "src/components/FaqSection.vue",
+    "src/style.css",
+    "content/site.json",
+    "public/og.png",
+    "public/sitemap.xml",
+    "public/robots.txt",
+    "scripts/make-og.mjs",
+    "scripts/og-template.html",
+    ".verify/verify-ui.mjs",
+    ".verify/seo-check.mjs",
+    "README.md",
+    "CHANGELOG.md",
+    "policy.md",
+    "test_ledger.md",
+    "workflow_status.md",
+    "docs/screenshots/desktop.png",
+    "docs/screenshots/desktop-dark.png",
+    "docs/screenshots/mobile.png",
+    "docs/screenshots/mobile-dark.png"
+  ],
+  "browser_validation": {
+    "desktop": "1440×900 亮/暗双主题查询态截图",
+    "mobile": "390×844 亮/暗双主题截图，无横向滚动",
+    "motion": "3D 倾斜 matrix3d 实测；reduced-motion 下 0 运行中动画且 WebGL 地球关闭",
+    "seo": "JSON-LD WebApplication + FAQPage 解析通过；静态壳挂载后无残留"
+  },
+  "limitations": [
+    "工作区存在并发会话未提交的 ip.net.coffee / 纯真离线库改动（src/lib/qqwry.ts、public/qqwry.dat 等），未纳入本次提交，也未计入 v3 覆盖率",
+    "GitHub Pages 项目页无法控制域名根 robots.txt；子路径 robots.txt 仅用于审计，真实索引依赖 meta robots 与 Search Console",
+    "Lighthouse 为本地 preview 实测，不代表 GitHub Pages CDN 或真机 GPU 表现",
+    "点阵地球在 headless 下已验证 canvas 渲染；不同 GPU/驱动仍可能回退 SVG"
+  ]
+}

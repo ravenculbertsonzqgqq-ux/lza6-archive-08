@@ -1,0 +1,47 @@
+{
+  "task_id": "v3.1.2-verification",
+  "status": "verified-online",
+  "timestamp": "2026-12-02T05:23:00+08:00",
+  "version": "3.1.2",
+  "commands": [
+    { "cmd": "npm run lint", "exit_code": 0, "summary": "ESLint + Prettier clean" },
+    { "cmd": "npm run typecheck", "exit_code": 0, "summary": "vue-tsc -b clean" },
+    { "cmd": "npm run test:coverage", "exit_code": 0, "summary": "45 tests pass; lines 96.55% / functions 91.83% / branches 80.57%（阈值 90/90/80）" },
+    { "cmd": "npx vitest run -t 超时直接降级（突变：临时删除 TimeoutError 短路）", "exit_code": 1, "summary": "1 failed（tokenCalls=2），证明新用例可证伪；恢复后 23/23 绿" },
+    { "cmd": "node .verify/verify-ui.mjs ×2（本地 dev）", "exit_code": 0, "summary": "81/81 ×2；截图写 .verify/shots/（gitignored），git status 无截图类 diff" },
+    { "cmd": "gh workflow run ci.yml --ref main", "exit_code": 0, "summary": "CI run 46747988770：quality/build/test/security/e2e 5/5 success（Ubuntu preview E2E 81/81）" },
+    { "cmd": "node .verify/online-check.mjs", "exit_code": 0, "summary": "线上 7/7" }
+  ],
+  "deploy": {
+    "commit": "e31530b",
+    "pages_run": "https://github.com/lza6/IPcoonfig/actions/runs/46747953250",
+    "ci_run": "https://github.com/lza6/IPcoonfig/actions/runs/46747988770",
+    "release": "https://github.com/lza6/IPcoonfig/releases/tag/v3.1.2",
+    "url": "https://lza6.github.io/IPcoonfig/"
+  },
+  "tests": [
+    { "name": "unit+fixture", "type": "vitest", "status": "pass", "evidence": "45/45" },
+    { "name": "unit-falsifiability", "type": "mutation", "status": "pass", "evidence": "删除 TimeoutError 短路 → 1 failed；恢复 → 23/23" },
+    { "name": "E2E-UI", "type": "headless Chrome CDP", "status": "pass", "evidence": "81/81 本地 dev ×2；CI 81/81" },
+    { "name": "E2E-screenshot-isolation", "type": "git status", "status": "pass", "evidence": "连跑两次无截图类 diff；截图落 .verify/shots/" }
+  ],
+  "dist_identity": {
+    "diff_base": "56593da (v3.1.1)",
+    "dist_affecting_changes": "仅 src/lib/ipQuery.test.ts（不进入构建产物）",
+    "conclusion": "dist 与 v3.1.1 逐字节一致；v3.1.1 的 build/Lighthouse/压测证据对本版本继续有效"
+  },
+  "review": {
+    "rounds": 1,
+    "verdict": "Approve",
+    "resolved": [
+      "policy.md standard 分级补充 *.test.ts 豁免（与 tested-scope 单一来源）",
+      "release notes 悬空引用消除（v3.1.2 段随发布提交建立）",
+      "DOMException message 对齐 Node 运行时文案"
+    ]
+  },
+  "limitations": [
+    "无运行时变更，未重跑 build/Lighthouse/压测（dist 逐字节一致，沿用 v3.1.1 实测值）",
+    "README 截图仍为人工发布的旧渲染版本，E2E 不再覆盖写入",
+    "Safari/Firefox CSV 与 Web Share 未真机复测（与 v3.1.1 相同）"
+  ]
+}

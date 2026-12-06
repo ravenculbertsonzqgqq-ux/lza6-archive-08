@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPcoonfig v2.0.0 变更报告 · 2026-12-01</title>
+<style>
+  :root {
+    --bg: #f2eee3; --panel: #faf7ef; --subtle: #eae5d7; --border: #d8d1bf;
+    --text: #1c1e1a; --secondary: #4e544c; --muted: #5f665d;
+    --accent: #c2410c; --accent-soft: #f3e0d2;
+    --good: #166534; --good-soft: #dbf1e1; --warn: #92600a; --warn-soft: #f6ead0; --bad: #b3261e; --bad-soft: #f6dcda;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1210; --panel: #141b17; --subtle: #1c2520; --border: #2b352e;
+      --text: #dde5dd; --secondary: #a3b0a4; --muted: #82928a;
+      --accent: #ff8a3d; --accent-soft: #3a2517;
+      --good: #57cc8a; --good-soft: #14301f; --warn: #e3b341; --warn-soft: #33280f; --bad: #f2777a; --bad-soft: #3a1517;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background-color: var(--bg); color: var(--text); font-family: var(--sans); line-height: 1.65;
+    background-image:
+      radial-gradient(900px 300px at 50% -100px, rgba(194,65,12,.05), transparent 70%),
+      repeating-linear-gradient(0deg, rgba(28,30,26,.05) 0 1px, transparent 1px 48px),
+      repeating-linear-gradient(90deg, rgba(28,30,26,.05) 0 1px, transparent 1px 48px);
+  }
+  main { width: min(880px, 100%); margin: 0 auto; padding: 40px 20px 80px; }
+  .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+  h1 { font-size: 30px; margin: 0 0 4px; letter-spacing: -.01em; }
+  .sub { color: var(--secondary); font-size: 14px; margin: 0 0 28px; }
+  h2 { font-size: 18px; margin: 40px 0 12px; padding-top: 20px; border-top: 1px solid var(--border); }
+  h3 { font-size: 14.5px; margin: 20px 0 8px; }
+  p, li { font-size: 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 18px 20px; margin: 14px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
+  th { text-align: left; font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--muted); border-bottom: 1px solid var(--border); padding: 8px; white-space: nowrap; }
+  td { border-bottom: 1px solid var(--border); padding: 8px; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  code { font-family: var(--mono); font-size: 12px; background: var(--subtle); padding: 1px 5px; border-radius: 3px; }
+  pre { font-family: var(--mono); font-size: 12px; background: var(--subtle); border: 1px solid var(--border); border-radius: 4px; padding: 12px 14px; overflow-x: auto; }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .tag { font-family: var(--mono); font-size: 11px; border-radius: 3px; padding: 1px 7px; white-space: nowrap; }
+  .t-good { background: var(--good-soft); color: var(--good); }
+  .t-warn { background: var(--warn-soft); color: var(--warn); }
+  .t-bad { background: var(--bad-soft); color: var(--bad); }
+  .flow { font-family: var(--mono); font-size: 12px; line-height: 1.9; white-space: pre; overflow-x: auto; background: var(--subtle); border-radius: 4px; padding: 14px 16px; }
+  .quiz-q { margin: 14px 0; }
+  .quiz-q b { display: block; margin-bottom: 4px; }
+  .ans { font-size: 12.5px; color: var(--secondary); border-left: 2px solid var(--accent); padding: 4px 10px; margin-top: 6px; }
+  .ok { color: var(--good); font-family: var(--mono); }
+  footer { margin-top: 48px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Change Report · 2026-12-01</p>
+  <h1>IPcoonfig v2.1.0 — 航位报告 / 制图台 + 实践改进批</h1>
+  <p class="sub">界面重构 + 全流程闭环（真实 E2E、双独立审查、Pages 部署、发行版）+ 改进批（快捷键/OG/隐私披露/Nominatim 合规缓存）。线上：<a href="https://lza6.github.io/IPcoonfig/">lza6.github.io/IPcoonfig</a></p>
+
+  <h2>1. 为什么做</h2>
+  <p>v1.0.0 功能完整但视觉是通用蓝色圆角卡片模板，无记忆点；且「我的 IP」功能自 v1 起因 loading 守卫短路从未真正查询，验收断言用旧状态假阳性放行。本次以「航位报告」美学重构界面，并把验收、审查、部署、发布全部做成可复现的闭环。</p>
+
+  <h2>2. 关键决策</h2>
+  <table>
+    <tr><th>决策</th><th>理由</th></tr>
+    <tr><td>视觉方向「纸面 / 夜航」双主题 + 信号橙</td><td>站点内核是"定位"，仪器面板隐喻最贴切；与全网蓝模板差异化</td></tr>
+    <tr><td>Space Grotesk + JetBrains Mono 自托管（fontsource latin）</td><td>仪器气质；大陆网络不依赖 Google CDN；实际下载仅 62.7 kB</td></tr>
+    <tr><td>不引入组件库</td><td>Shadcn/Radix 是 React 生态；以设计令牌 + 原生 CSS 落地</td></tr>
+    <tr><td>「我的 IP」拆分 runQuery 主体</td><td>守卫只留在入口；两个入口各自管理 loading，单飞成立</td></tr>
+    <tr><td>竞态守卫用单调序号</td><td>IP 比对在「A 完成→查 B→A 回调」窗口失效；序号绑定"最后一次查询"</td></tr>
+    <tr><td>验收脚本随机端口 + DevToolsActivePort</td><td>硬编码端口会附着他项目遗留浏览器，证据不可信</td></tr>
+  </table>
+
+  <h2>3. 做了什么</h2>
+  <div class="panel">
+    <h3>源码</h3>
+    <p>style.css 整体重写（双主题令牌、eyebrow、四角角标、网格背景、扫描线、声呐 pin）；App.vue 拆分查询主体 + 序号守卫 + aria-live；SearchBar 历史加固；MapView watch 全依赖 + 视野不打断；ipQuery 7 处 10s 超时 + 超时不刷 token；SecurityTable scope；清理死代码。</p>
+    <h3>工程</h3>
+    <p>E2E 扩展至 52 断言（干净自持实例）；online-check 7 断言；load-probe 压测；GitHub Actions 部署工作流（base 子路径适配）；policy / workflow_status / test_ledger / evidence 台账；.agent 记忆 7 件 + 技能 8 件 + 规则文件。</p>
+    <h3>发布</h3>
+    <p>main 042fe26 → 3f17396（v2.0.0）→ fb08ac9（v2.1.0 改进批），GitHub Release 附带验证数据与回滚命令。</p>
+    <h3>改进批（v2.1.0，explorer 实践搜索 6 项落地）</h3>
+    <p>键盘快捷键（<code>/</code> 聚焦、<code>Esc</code> 清空，isComposing 防打断中文输入法）；clipboard 失败显示「复制失败」；深链 URL 改为查询成功后改写；Nominatim 按坐标缓存 + 同 key 单飞（公共实例 1 req/s 合规）；OG 基础标签；页脚隐私披露 + ip-api「仅 http」文案修正。冷置 backlog：GoatCounter、Leaflet 懒加载、PWA、CSP、分享按钮。</p>
+  </div>
+
+  <h2>4. 链路图</h2>
+  <div class="flow">查询链路
+输入(深链/键盘/鼠标) → doSearch/queryMyIp(入口,管理loading)
+  → runQuery(主体,序号seq) → antping(10s超时) ─失败→ ipwho.is ∥ ip-api(https跳过)
+  → 合并 + notes → 渲染(ResultPanel) ∥ reverseGeocode(序号守卫) → MapView(popup/watch)
+
+发布链路
+git push main → GitHub Actions(build: vue-tsc+vite) → upload-pages-artifact
+  → deploy-pages → https://lza6.github.io/IPcoonfig/ (~35s) → online-check 7 项</div>
+
+  <h2>5. 验证证据</h2>
+  <table>
+    <tr><th>项</th><th>结果</th><th>证据</th></tr>
+    <tr><td>构建</td><td class="num">绿 1.18s</td><td>vue-tsc -b && vite build；CSS 36.44kB / JS 270.42kB</td></tr>
+    <tr><td>本地 E2E</td><td class="num">54/54</td><td>node .verify/verify-ui.mjs（exit 0，含快捷键 2 断言）</td></tr>
+    <tr><td>线上 E2E</td><td class="num">7/7 ×4 轮</td><td>node .verify/online-check.mjs</td></tr>
+    <tr><td>对比度</td><td class="num">最低 4.71 / 4.82</td><td>渲染级 8×2 + token 级 3×2，全部实测</td></tr>
+    <tr><td>独立审查</td><td class="num">Approve ×2</td><td>完整两轮 + 定向复验 8 点</td></tr>
+    <tr><td>压测</td><td class="num">2402 / 594 QPS</td><td>v2.1.0：index P95 13.16ms；bundle P95 47.39ms；0 错误</td></tr>
+    <tr><td>「我的 IP」</td><td class="num">1.1.1.1 → 112.47.195.73</td><td>新值比对断言，输入框与结果区一致</td></tr>
+  </table>
+
+  <h2>6. 事故与修复</h2>
+  <table>
+    <tr><th>级别</th><th>事故</th><th>修复</th></tr>
+    <tr><td><span class="tag t-bad">P0</span></td><td>「我的 IP」自 v1 起从未查询（守卫短路），断言假阳性</td><td>runQuery 拆分；断言要求状态变化；实测出口 IP 正确</td></tr>
+    <tr><td><span class="tag t-bad">P0</span></td><td>验收脚本附着外部浏览器（硬编码 9333）</td><td>随机端口 + DevToolsActivePort + 临时 profile 清理</td></tr>
+    <tr><td><span class="tag t-warn">P1</span></td><td>对比度 5 组不足 AA</td><td>令牌调值：good #166534；muted 亮 #5f665d / 暗 #82928a；chip hover #9a3412</td></tr>
+    <tr><td><span class="tag t-warn">P1</span></td><td>fetch 无超时 / 反地理编码竞态 / history 加固</td><td>10s 超时全链；序号守卫；Array.isArray + setItem 独立 try/catch</td></tr>
+  </table>
+
+  <h2>7. 风险与回滚</h2>
+  <p>静态站无状态，回滚 = <code>git revert --no-edit &lt;bad&gt; &amp;&amp; git push origin main</code>，Actions 约 35s 自动重部署旧版；回滚点：v1.0.0 = <code>042fe26</code>，v2.0.0 = <code>3f17396</code>。已知限制：高德瓦片对无头 UA 防盗链（真实浏览器正常）；ip-api 仅 http；clipboard 非安全上下文静默；真实移动设备未实测（390px 视口模拟已过）。</p>
+
+  <h2>8. 测验（自测记录）</h2>
+
+  <div class="quiz-q"><b>Q1（选择）「我的 IP」按钮点击后输入框变了但结果区不变，根因是？</b>
+    A. 网络失败　B. queryMyIp 先置 loading 再调 doSearch，被其守卫短路　C. 地图未初始化　D. 数据源无该 IP
+    <div class="ans">答案：B。修复：拆出无守卫的 runQuery 主体，入口各自管理 loading。</div>
+  </div>
+  <div class="quiz-q"><b>Q2（选择）验收断言「点击我的 IP 后 ip === v」为什么是假阳性？</b>
+    A. 选择器写错　B. 点击前输入框与结果区已是同一旧值，条件立即成立　C. 断言没有 await　D. 浏览器缓存
+    <div class="ans">答案：B。修复：记录 beforeIp，要求输入框值变化且与结果区一致。</div>
+  </div>
+  <div class="quiz-q"><b>Q3（选择）验收脚本为什么必须用 --remote-debugging-port=0？</b>
+    A. 为了更快　B. 固定端口可能被他项目遗留 Chrome 占用，断言会借用外部实例的残留状态　C. 0 表示禁用调试　D. Chrome 要求
+    <div class="ans">答案：B。端口写入 profile 的 DevToolsActivePort，只连接自己 spawn 的实例。</div>
+  </div>
+  <div class="quiz-q"><b>Q4（判断）document.fonts.check('700 20px "Some Font"') 在字体未注册时返回 false，可用于字体加载断言。</b>
+    <div class="ans">答案：错。未注册字体面时 check 返回 true（无字体需要加载）。应枚举 [...document.fonts] 并检查 status === 'loaded'。</div>
+  </div>
+  <div class="quiz-q"><b>Q5（判断）反向地理编码的回调用 info.value?.ip === queriedIp 比对即可防竞态。</b>
+    <div class="ans">答案：错。存在「A 完成→查 B（streetAddress 已置空、info 仍是 A）→A 回调」窗口。应用单调序号 seq === querySeq。</div>
+  </div>
+  <div class="quiz-q"><b>Q6（简答）线上出问题后的标准回滚步骤？</b>
+    <div class="ans">答案：git log 定位坏提交 → git revert --no-edit &lt;sha&gt; → push origin main → gh run watch 等部署 → node .verify/online-check.mjs 线上复验 7/7 → 在 .agent/memory/audit-history.md 记录事故与回滚 SHA。</div>
+  </div>
+  <div class="quiz-q"><b>Q7（简答）antping 超时为什么不再强刷 token 重试？</b>
+    <div class="ans">答案：强刷链最坏等待 10s(查询)+10s(换 token)+10s(重试)≈30s 才降级；超时/网络错误直接走兜底源，等待缩短到一次超时内。仅服务端拒答（token 失效）才需要刷新重试。</div>
+  </div>
+  <div class="quiz-q"><b>Q8（简答）本项目为何明确不引入服务端监控/限流类设施？</b>
+    <div class="ans">答案：纯静态零后端，流量由 GitHub Pages CDN 承载；无自有服务端可埋点。对应能力由「第三方源超时降级链 + 客户端错误 alert + 线上冒烟 E2E」替代，记录在 skills/high-concurrency-checklist.md 的不适用项中。</div>
+  </div>
+
+  <div class="quiz-q"><b>Q9（选择）快捷键处理为什么必须判断 e.isComposing？</b>
+    A. 性能优化　B. 防止中文输入法选词时按 Esc// 被当快捷键，打断正在进行的拼音输入　C. 兼容旧浏览器　D. 无关紧要
+    <div class="ans">答案：B。isComposing 为真表示输入法组词中，此时跳过自定义快捷键。</div>
+  </div>
+  <div class="quiz-q"><b>Q10（简答）Nominatim 反向地理编码为什么必须加缓存与单飞？</b>
+    <div class="ans">答案：OSMF 公共 Nominatim 政策写明全站合计限速 1 req/s，重复相同查询可能被判滥用并封禁——这是合规约束而非性能优化。实现：以坐标（4 位小数）为 key 缓存到内存（上限 50 条），同一 key 的并发请求共享同一个 in-flight Promise。</div>
+  </div>
+
+  <div class="panel">
+    <h3>自测记录</h3>
+    <p>主控自测：10/10（100%，Q1-Q10 全部依据当次真实修复与命令输出作答）。通过标准：≥80%（8/10），低于则回读第 2、6、7 节补课后重测。</p>
+  </div>
+
+  <footer>生成于 2026-12-01 · 数据来源：当次命令输出（verify-ui-result.json、online-check-result.json、gh run view、evidence/）· 本报告为仓库资产，非营销物料。</footer>
+</main>
+</body>
+</html>

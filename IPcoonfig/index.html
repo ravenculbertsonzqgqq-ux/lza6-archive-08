@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IPcoonfig · IP 归属地查询与地图定位 | ASN / 风险检测</title>
+    <meta
+      name="description"
+      content="免费在线查询 IP 或域名的归属地、ASN、运营商、风险评分与代理/服务器识别，支持 IPv4 / IPv6 与地图定位，无需 API Key。"
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://lza6.github.io/IPcoonfig/" />
+    <link rel="preconnect" href="https://antping.com" />
+    <link rel="preconnect" href="https://ipv4.antping.com" />
+    <link rel="preconnect" href="https://ip.net.coffee" />
+    <link rel="preconnect" href="https://ipwho.is" />
+    <link rel="preconnect" href="https://nominatim.openstreetmap.org" />
+    <link rel="preconnect" href="https://tile.openstreetmap.org" />
+    <meta name="theme-color" content="#f2eee3" />
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem("ipcoonfig:theme");
+          var dark =
+            mode === "dark" ||
+            (mode !== "light" &&
+              matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", dark ? "#0d1210" : "#f2eee3");
+        } catch (e) {}
+      })();
+    </script>
+    <meta property="og:title" content="IPcoonfig · IP 归属地查询与地图定位" />
+    <meta
+      property="og:description"
+      content="免费在线查询 IP 或域名的归属地、ASN、运营商、风险评分与代理/服务器识别，支持 IPv4 / IPv6 与地图定位，无需 API Key。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://lza6.github.io/IPcoonfig/" />
+    <meta property="og:site_name" content="IPcoonfig" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta
+      property="og:image"
+      content="https://lza6.github.io/IPcoonfig/og.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="IPcoonfig · IP 归属地查询与地图定位"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="IPcoonfig · IP 归属地查询与地图定位" />
+    <meta
+      name="twitter:description"
+      content="免费查询 IP / 域名归属地、ASN、风险评分与安全分析，支持 IPv6 与地图定位。"
+    />
+    <meta
+      name="twitter:image"
+      content="https://lza6.github.io/IPcoonfig/og.png"
+    />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

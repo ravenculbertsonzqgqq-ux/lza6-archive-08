@@ -1,0 +1,134 @@
+# CI（v4.0 T-39）：三个 job，**全程离线**。
+#
+# 硬约束（改这个文件前先读）：
+#   1. 禁止在 pytest/业务步骤里隐式 `python -m camoufox fetch`：CI 只校验逻辑。
+#      例外：下方"预取 camoufox"命名步骤——服务报告 golden 需要真 worker 起进程，
+#      用 actions/cache 持久化下载产物，首次付成本、后续命中秒级就绪。
+#      需要浏览器的用例在 tests/ 里全部走替身（FakeBrowser），不依赖真二进制。
+#   2. 禁止任何真实联网请求：不打真实目标站、不跑真机实验（预算纪律见 policy.md §2）。
+#   3. 覆盖率门槛 80%（policy.md）+ 逐模块门禁（docs/coverage-policy.json）+ 文档数字一致性
+#      + 接口规格一致性，任一不过即红。
+#   4. Windows 专属行为（SO_REUSEADDR 语义、NTFS 权限）由本地测试覆盖，CI 只跑 Linux。
+#   5. 文件末尾有"为什么没有 container/e2e job"的实测结论 —— 想加回来之前先读完。
+
+name: ci
+
+on:
+  push:
+    branches: [master, "feat/**"]
+  pull_request:
+    branches: [master]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: python (${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 需要 tag：scripts/validate-docs.mjs 用 `git describe --tags` 取当前版本号。
+          # 默认 fetch-depth: 1 拿不到 tag，版本校验会静默退化成"照抄 facts.json"。
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt || pip install -r requirements.txt pytest pytest-cov
+      # 服务报告 golden（service_report.py）要起真进程，worker 首启会经
+      # camoufox_path(download_if_missing=True) 现场拉取浏览器 + UBO 等 addon
+      #（~/.cache/camoufox，user_cache_dir，pip cache 不覆盖）。实测上游慢时
+      # 60s 只到 8%，300s 也可能不够。这里显式 fetch 一次并用 actions/cache
+      # 持久化：首次 run 付一次下载成本，之后所有 run 命中缓存秒级就绪。
+      # 这是对头部"禁止 camoufox fetch"约束的**显式修订**：约束的本意是
+      # "不要在 pytest 里隐式下载"，而这里是命名步骤、有缓存、失败即红。
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/camoufox
+          key: camoufox-0.5.8-${{ runner.os }}
+      - name: 预取 camoufox 浏览器与 addon（有缓存则秒回）
+        run: python -m camoufox fetch
+      - name: 仓库卫生门禁（运行产物不入库，T-69）
+        run: python scripts/check_repo_hygiene.py
+      - name: 语法检查
+        run: python -m compileall -q solver scripts tests captchas
+      - name: 特征表自检（本地完整性；上游缺失时 SKIP 新鲜度对照）
+        # CI 没有 Antibot-Detector 的 checkout，上游对照必然 SKIP；这一步守的是
+        # "本地表没被手改坏"：id 重复、confidence 越界、元数据 count 不符、正则非法。
+        # 有上游 checkout 的环境跑同一命令会继续做逐项对照。
+        run: python scripts/gen_detect_signatures.py --check
+      - name: 测试 + 覆盖率门槛
+        # --cov-fail-under 已下沉到 check-coverage.mjs 的 _scopes：
+        # solver/ 与 captchas/ 的基线差得远，混在一个整体数字里会互相抵消。
+        run: python -m pytest tests/ -q --cov=solver --cov=captchas/ --cov-report=term-missing --cov-report=json:coverage.json
+      - name: 逐模块 + 分范围覆盖率门禁（docs/coverage-policy.json）
+        run: node scripts/check-coverage.mjs --coverage-json=coverage.json
+      - name: 门禁自测（注入漂移 → 必须变红）
+        run: node scripts/gates.selftest.mjs
+      - name: 文档数字一致性（测试数/覆盖率/结论条数/版本号）
+        run: node scripts/validate-docs.mjs --coverage-json=coverage.json
+      - name: 接口规格一致性（openapi.json ↔ 源码路由）
+        run: node scripts/validate-openapi.mjs
+      - name: 文档命令存在性（README/docs 里的 run.* 子命令必须真实存在，T-05）
+        run: node scripts/validate-doc-commands.mjs
+      # v6.2：路由对得上不代表字段对得上。这条把「真进程跑一遍、响应形状与 golden 逐字节比对」
+      # 做成门禁 —— 新加/删掉一个响应字段而不更新文档，这里会红（validate-openapi 看不见）。
+      - name: 服务报告 golden（响应字段形状）
+        run: python scripts/service_report.py
+
+  go:
+    name: go
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gocfsolve
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache-dependency-path: gocfsolve/go.sum
+      - run: go vet ./...
+      - name: 测试（含竞态检测）
+        run: go test -race ./...
+
+  findings:
+    name: findings 一致性
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      # 这条守的是"文档结论不能凭空漂移"：每条结论必须指向仓库里真实存在的文件
+      - run: node scripts/validate-findings.mjs
+
+# 为什么这里**没有** container / e2e job（2026-11-04 实测后撤下，别再"顺手加回来"）：
+#
+#   动机是对的：e2e 验的是"起进程→读 token→Bearer→审计→/shutdown→退出码 0"这条交付链路，
+#   而它需要**真实** camoufox worker（段 A 的 A03 断言 state=ready）。runner 上没有浏览器
+#   二进制，所以当时的结论是"CI 里跑 docker build（镜像自带二进制）+ 容器内跑 e2e"。
+#
+#   实测结果：**不可靠，撤下**。三步证据：
+#     1) `docker build` 的 UBO 插件预热撞 `api.github.com/.../releases` 403 限流，
+#        旧写法只 WARN → 构建 exit 0 但**镜像缺件**（CI 会绿，发布物只在有网时偶然能用）；
+#     2) 把预热改成"重试 3 次后硬失败"后，本机构建**直接失败** —— 说明它不只是偶发限流；
+#     3) 用缺件镜像真跑：容器 `/health` 51s 后仍 503，日志显示
+#        `Downloading addon (UBO): 0%→7%`（40s 才 7%，全量分钟级）→
+#        浏览器首启被插件下载拖住，e2e 的 `wait_ready`（180s）必然超时。
+#
+#   结论：这个 job 的成败取决于**上游插件源的速度/可用性**，不是我们代码的质量。
+#   在它变成"绿就是真绿"之前，e2e 留在本地（`run.ps1 e2e`，实测 30/30、20.3s）。
+#   解除条件（任一）：①上游插件源稳定；②把 UBO 的 xpi 预先放进构建上下文/制品，
+#   让预热不依赖 GitHub；③接受首启数分钟慢启动并相应放宽 e2e 的就绪预算。
+#   相关记录：`docs/findings.json` 的 F-043（原 workflow_status.md 批次 C 记录已并入 git 历史）。

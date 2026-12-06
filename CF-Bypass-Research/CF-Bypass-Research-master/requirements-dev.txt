@@ -1,0 +1,44 @@
+# 开发/CI 依赖（生产不需要）。安装：pip install -r requirements.txt -r requirements-dev.txt
+#
+# 为什么单列：requirements.txt 是**运行期**锁版本，CI 需要额外装覆盖率工具；
+# 把 pytest-cov 塞进 requirements.txt 会让生产镜像多装一个用不上的包。
+#
+# ============================================================================
+# 依赖决策记录（T-81「只引一个」纪律，v5.0.4；完整决策表另见 docs/00-索引.md）
+# ----------------------------------------------------------------------------
+# 本版批准引入（dev）：
+#   hypothesis==6.170.14  — 替换手写边界用例。收益：性质测试自动打 HTTP 参数面
+#                           （超长 URL / 畸形 JSON / 极端 header），补 §1.4 的
+#                           健壮性测试缺口。代价：CI 时间 +30s，需写策略。
+#                           落点：tests/test_properties.py（不影响生产镜像）。
+#   ruff==0.14.9          — 替换"零 lint"。收益：静态检查（E/F 规则集），
+#                           CI 30 秒。代价：需修历史告警。
+#                           约束：只开 --select E,F --line-length 120（见
+#                           ruff.toml），且只检查本轮改动文件，不全仓强推。
+# 本版明确不引：
+#   prometheus_client     — 现有 solver/metrics.py 手写渲染 37 行、95% 覆盖且
+#                           0 缺陷；收益（标准化 HELP/TYPE、histogram 分位数）
+#                           不足以抵一个持续维护的运行期依赖。若将来真要
+#                           histogram 分位数，先手写 20 行再看。
+#   mypy                  — 现有代码无类型注解，全量跑必红，改造成本 >> 收益。
+#                           若将来做，先给 3 个核心模块加注解再引。
+# ============================================================================
+
+-r requirements.txt
+
+pytest-cov==7.1.0
+hypothesis==6.170.14
+ruff==0.14.9
+
+# captchas/离线测试的可选依赖（tests/test_captchas_offline.py）。
+# 为什么进 dev 而不是 requirements.txt：CF 主链路不需要它们，生产镜像不该多装；
+# 但 CI 必须装 —— 逐模块覆盖率门禁的阈值是按“依赖齐全”测出来的，
+# 缺依赖时测试会 importorskip，相关模块覆盖率归零，门禁会把环境缺失误报成代码没测。
+# 版本与 requirements.txt 里注释掉的研究环境版本保持一致。
+opencv-python-headless==4.10.0.84
+numpy==1.26.4
+pillow==10.4.0
+onnxruntime==1.20.1
+# arkose 纯函数测试（test_captcha_pure.py）用到 Crypto.Cipher/Padding；缺它时该用例
+# importorskip，predict.py 覆盖率从 35% 掉到 22%，跌破模块门禁（2026-11-12 CI 红灯根因）。
+pycryptodome==4.2.0

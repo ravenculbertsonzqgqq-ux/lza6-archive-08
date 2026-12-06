@@ -1,0 +1,32 @@
+# 求解服务与实验脚本的运行期依赖（精确锁版本）。
+#
+# 为什么必须锁：Camoufox 是跟 CF 对抗的项目，指纹面随版本漂。
+# 不锁版本 = 某天 `pip install` 之后成功率静默归零，且无从回溯是哪个版本变的。
+#
+# 安装：
+#   pip install -r requirements.txt
+#   python -m camoufox fetch        # 拉取 Camoufox 的 Firefox 二进制（必需）
+
+# geoip=True 已于 ff36cc3（2026-11-13）启用：camoufox 用 maxminddb 读 MMDB，
+# 让时区/经纬度/locale 自动跟随出口 IP。首次启动会下载 ~116MB MMDB 到
+# %LOCALAPPDATA%/camoufox/geoip/mmdb/（启动日志有提示）。
+camoufox[geoip]==0.5.8
+playwright==1.62.0       # camoufox 的运行期依赖，单独钉死以免被顺带升级
+httpx==0.28.1            # scripts/analyze.py、scripts/scan_ctype.py
+curl_cffi==0.16.0        # TLS 指纹对照实验（可选，缺省不影响主链路）
+
+# 落盘加密缓存（solver/cache.py）依赖：**不给 --cache-dir 时不会用到**，
+# 但一旦要用就必须装，否则会静默降级成内存缓存（启动日志与 /health 会写明 fallback 原因）。
+cryptography==50.0.1
+
+# —— 测试（README 的"跑测试"一节需要）——
+pytest==9.1.1
+
+# —— 万盾嫁接层（captchas/ 子包，可选；不装不影响 CF 主链路）——
+# 装了就可用 /solve 的 11 个扩展 want（datadome/perimeterx/akamai/arkose/...）。
+# 未装时这些类型会明确报 not-configured + 安装提示，主链路照常工作。
+# cloakbrowser==0.1.0        # 自托管反检测 Chromium；二进制按需下载，版本随上游
+# onnxruntime==1.20.1        # 源见 aliyun 滑块 gap 检测 / arkose 视觉分类
+# opencv-python-headless==4.10.0.84   # 服务端无 libGL，必须用 headless 版
+# numpy==1.26.4
+# pillow==10.4.0

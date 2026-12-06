@@ -1,0 +1,43 @@
+{
+  "version": "3.1.4",
+  "date": "2026-12-02",
+  "scope": "批次 2 补测（B1-B4 卡核对）：单元测试 45→51 + mixed 断言；产品运行时零变更",
+  "runtime_code_changed": false,
+  "dist": {
+    "file": "dist/assets/index-BaEwGhTu.js",
+    "size_kb": 264.62,
+    "gzip_kb": 98.87,
+    "same_hash_as": "v3.1.3"
+  },
+  "verification": {
+    "test_coverage": {
+      "command": "npm run test:coverage",
+      "tests": "51/51",
+      "lines": 97.31,
+      "functions": 93.87,
+      "branches": 82.01,
+      "thresholds": { "lines": 90, "functions": 90, "branches": 80 }
+    },
+    "lint": { "command": "npm run lint", "result": "pass (ESLint + Prettier)" },
+    "build": { "command": "npm run build", "result": "pass", "duration_s": 2.73 },
+    "e2e_local_dev": {
+      "command": "node .verify/verify-ui.mjs",
+      "assertions": "85/85"
+    },
+    "seo": { "command": "node .verify/seo-check.mjs", "assertions": "16/16" }
+  },
+  "not_run": {
+    "lighthouse": "产品产物与 v3.1.3 逐字节一致，历史证据继续有效",
+    "load_probe": "同上",
+    "e2e_preview_local": "CI 在 Ubuntu + vite preview 上运行 e2e job"
+  },
+  "new_tests": [
+    "并发查询时 token 单飞：签发端点只被调用一次",
+    "缓存 token 剩余不足 300s 时重新签发",
+    "antping 服务端拒答时强刷 token 重试一次成功",
+    "强刷 token 重试仍失败时兜底且不无限重试",
+    "reverseGeocode 失败不写缓存：同坐标重试会重新请求",
+    "写入第 51 个坐标时驱逐最旧条目，重查最旧坐标重新请求"
+  ],
+  "rollback": "v3.1.3 (b6268f9)"
+}

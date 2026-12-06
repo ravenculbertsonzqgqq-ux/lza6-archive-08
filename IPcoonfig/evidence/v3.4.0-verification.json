@@ -1,0 +1,61 @@
+{
+  "version": "3.4.0",
+  "date": "2026-12-02",
+  "baseline": "v3.3.0 (a742061)",
+  "scope": "F6 source health panel / F7 timeout gradient + myIp traces / F8 visits map + report export / explorer #1 consistent semantics / explorer #8 budget clamp / review R1-R5 fixes",
+  "unit": {
+    "command": "npm run test:coverage",
+    "tests": 129,
+    "files": 10,
+    "coverage": {
+      "lines": 98.08,
+      "functions": 96.72,
+      "branches": 83.93,
+      "thresholds": "90/90/80"
+    },
+    "mutation": [
+      "webrtc finish 三路 close：变异（仅 srflx 分支 close）被 3 条断言杀死",
+      "webrtc consistent 旧语义：变异被 2 条断言杀死",
+      "myIp 预算截断：变异（去掉 min(timeout, remaining)）被 1 条断言杀死"
+    ]
+  },
+  "e2e": {
+    "command": "BASE_URL=http://localhost:4173 node .verify/verify-ui.mjs",
+    "assertions": 107,
+    "new": [
+      "源健康面板渲染（每源状态行 ≥ 2）",
+      "antping 主源状态 ok 且带耗时",
+      "导出报告按钮存在",
+      "查询足迹地图面板存在",
+      "查询成功后足迹写入本机存储",
+      "「我的 IP」来源与共识状态行可见",
+      "清空历史同步清空足迹记录",
+      "netcoffee 被拦截时风险画像明示不可用且矩阵为 0 项",
+      "netcoffee 失败在源健康面板可见",
+      "netcoffee 被拦截时不弹出错误提示"
+    ],
+    "source_health_window_note": "netcoffee 源端实测 6-7.7s 慢窗口（叠加本机代理后浏览器超 10s 超时）。多源归属 / flag 矩阵两条断言改为源状态一致性断言：netcoffee ok → 必须渲染并列两源与 10 项矩阵；failed → 必须不渲染且明示不可用——外部源 SLA 不再绑架门禁，netcoffee→risk 映射正确性由单测（risk 映射 / traces ok）锁定。改造后连跑 107/107 ×2"
+  },
+  "build": {
+    "command": "npm run build",
+    "initial_js_gzip_kb": 108.08,
+    "css_gzip_kb": 14.83,
+    "history_chunk_gzip_kb": 2.03,
+    "leaflet_chunk_gzip_kb": 43.35,
+    "gates": "初始 JS ≤118 kB / CSS ≤16 kB"
+  },
+  "seo": { "command": "node .verify/seo-check.mjs", "assertions": "16/16" },
+  "online": {
+    "command": "node .verify/online-check.mjs",
+    "assertions": "11/11",
+    "new": ["线上源健康面板渲染（每源状态行）", "线上查询足迹面板存在"]
+  },
+  "release": {
+    "commit": "5c9d313",
+    "ci_run": "46883612531 (5/5, Ubuntu e2e 107/107)",
+    "deploy_run": "46883580837",
+    "online_check": "11/11",
+    "tag": "v3.4.0",
+    "url": "https://github.com/lza6/IPcoonfig/releases/tag/v3.4.0"
+  }
+}

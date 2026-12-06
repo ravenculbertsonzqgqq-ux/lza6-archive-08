@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>IPcoonfig v3.3.0 变更报告 · 2026-12-02</title>
+<style>
+  :root {
+    --bg: #f5f1e8; --panel: #fffdf7; --ink: #1c241f; --muted: #5f665d;
+    --line: #d8d2c4; --accent: #c2410c; --good: #166534; --bad: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px 20px 80px; background: var(--bg); color: var(--ink);
+    font: 16px/1.65 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 0 0 8px; }
+  h2 { font-size: 20px; margin: 38px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .sub { color: var(--muted); margin: 0 0 26px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 6px; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #efe9dc; font-weight: 600; }
+  code { background: #ece6d8; padding: 1px 5px; border-radius: 4px; font-size: 13.5px; }
+  pre { background: #182019; color: #e7e2d6; padding: 16px; border-radius: 8px; overflow-x: auto; line-height: 1.5; font-size: 13px; }
+  .ok { color: var(--good); font-weight: 600; }
+  .warn { color: var(--bad); font-weight: 600; }
+  .quiz-q { margin: 16px 0 4px; font-weight: 600; }
+  .quiz-a { color: var(--muted); margin: 0 0 2px; }
+  ul { margin: 6px 0 6px 22px; padding: 0; }
+  .tag { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 0 9px; margin-right: 6px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>IPcoonfig v3.3.0 — 风险画像、我的IP源表链、泄漏检测与六段式面板</h1>
+  <p class="sub">2026-12-02 · 参考计划差距项 F0/F2/F3/F4/F5 交付 + v3.2.1 第三轮复验 Suggestions 收口 · <span class="tag">113 单测</span><span class="tag">97 E2E</span><span class="tag">CI 5/5</span><span class="tag">线上 7/7</span></p>
+
+  <h2>1. 为什么做</h2>
+  <div class="panel">
+    <p>根目录参考计划《Phase A 差距分析》把参考项目的可移植能力分为 F0–F8；其中 F1（注册信息）已在 v3.2.0 交付，F6/F7（源表化/五态状态机）属批次 4。本轮交付其余五个「纯前端可做」的差距项：F0 风险画像（此前只有 Scamalytics 单分）、F2「我的 IP」只有 2 源串行、F3 ipwho.is 六个字段未消费、F4 无泄漏检测、F5 面板信息密度不足。同时对 v3.2.1 第三轮独立复验（Verdict=Approve）提出的 8 条 Suggestions 一并收口。</p>
+  </div>
+
+  <h2>2. 关键决策</h2>
+  <table>
+    <tr><th>#</th><th>决策</th><th>理由</th></tr>
+    <tr><td>D35</td><td>v3.3.0 minor；风险分级 = 信任分定档 + 命中项向下封顶；源缺失明示「不可用」不凑分；DNS 泄漏不做伪检测</td><td>五项均为差距表标注「可」的新增纯前端能力，按语义化版本走 minor。分级只降不升（Tor/滥用/威胁/Bogon→C，VPN/代理/爬虫/机房→B），公共基础服务（DNS/CDN 任播）不评级——评分对任播网络无意义。DNS 泄漏必须由自有权威 DNS 回显 resolver IP，静态站没有该能力，面板明确标注而不是用 DoH 查询冒充</td></tr>
+    <tr><td>源表选择</td><td>「我的 IP」采纳 antping/ipify/ipapi.is/ipwho.is/ipapi.co 五源；myip.com/seeip/ip.sb 不采纳</td><td>全部候选逐一用 curl + Origin 实测：不采纳项因无 CORS 或 403（见验证表）。ipapi.co 实测限流但保留为末端兜底，限流响应按失败处理</td></tr>
+    <tr><td>双源交叉验证</td><td>取号链拿到首候选后再试至多 2 个源确认，共识优先</td><td>代理分流场景各源看到的出口可能不同（本机实测 antping 112.x 与 ipify 217.x 并存）；返回未验证候选也优于直接失败，但多数场景双源一致（E2E 实测）</td></tr>
+    <tr><td>WebRTC 检测范围</td><td>STUN 回显 + 候选类型 + 出口一致性/与页面出口对比；结算即 close()；点击触发不自动运行</td><td>纯浏览器可做且隐私成本可控（仅 UDP 探测，无 HTTP 外发）；自动运行会在每次打开页面时向 Google/Cloudflare 发 UDP，改为用户显式触发</td></tr>
+  </table>
+
+  <h2>3. 做了什么</h2>
+  <ul>
+    <li><b>F0 风险画像</b>：<code>fetchNetcoffee</code> 消费 trust_score / 10 项类型 flag / intelligence.threats（字符串与 {label,severity} 归一为文本）/ registered_country_code；新增 <code>lib/risk.ts</code> 纯函数 <code>gradeRisk</code>：S（优选住宅，需住宅+ISP+登记国一致+全清）/ A（≥90）/ B（≥75）/ C；封顶项逐条输出原因；公共基础服务与缺分返回「不评级/不可用」。</li>
+    <li><b>F2 我的 IP 源表链</b>：新增 <code>lib/myIp.ts</code>，源表声明 <code>{id,label,run}</code>；IP 字面量校验 + 双源共识 + 12s 预算/5s 单源超时；单源失败不中止，全部失败抛聚合错误。App 改从 myIp 导入。</li>
+    <li><b>F3 ipwho 剩余字段</b>：capital / calling_code / borders 映射入 <code>IpInfo</code>，地理分区展示（连同既有 continent/flag/timezone）。</li>
+    <li><b>F4 泄漏检测</b>：新增 <code>lib/webrtc.ts</code>（可注入 RTC 构造器便于测试）+ <code>LeakTest.vue</code>：双 STUN 并行、解析 srflx/prflx/host 候选（host 识别 mDNS 遮蔽）、多服务器出口一致性、与「我的 IP」出口对比给出泄漏提示；每个连接结算即 close()。</li>
+    <li><b>F5 六段式面板</b>：「风险画像」分区（S/A/B/C 徽章分档配色 + 信任分 + 10 项 flag 矩阵 + 威胁情报 + 封顶原因），面板达地理/网络/风险画像/注册/安全矩阵/降级说明六段；多源归属行标注「antping（默认中国）」。</li>
+    <li><b>复验 Suggestions S1-S8</b>：registry 补 abuse 角色自身 vcard 无 email → 递归子实体用例（变异验证：删 <code>if (em)</code> 守卫该用例变红）；E2E 第 10 节改 8.8.8.8 同 IP 正对照 + 有界负向轮询 + 无错误提示断言；change-index 删残留行；tested-scope 基线/时间/缺行修正；verify-ui 注释行号修正；antping 标注；seo-check-result 改相对路径；v3.2.0 报告标签版本化。</li>
+  </ul>
+
+  <h2>4. 链路图</h2>
+<pre>查询主链（不变）
+  queryIp → antping + ip.net.coffee 并行 → mergePrimary（risk 随 netcoffee 携带）
+    └─ ResultPanel：gradeRisk(info.risk) → 分级徽章 + 10 flag 矩阵 + 封顶原因
+       （risk 缺失 → 「不可用」，不凑分）
+
+我的 IP（源表链）
+  queryMyIp → getMyIp()
+    ├─ 遍历 MY_IP_SOURCES（antping→ipify→ipapi.is→ipwho.is→ipapi.co）
+    │    每源：AbortSignal 5s → IP 字面量校验 → 首候选
+    │    候选后：至多 2 源确认 → 共识 verified / 分歧返回首候选（未验证）
+    └─ 全部失败 → 聚合错误（12s 预算截断）
+
+泄漏检测（点击触发）
+  LeakTest.run()
+    ├─ detectWebRtcLeak：每 STUN 一个 RTCPeerConnection
+    │    onicecandidate → parseCandidate：srflx/prflx 取出口 IP；host 收集（mDNS）
+    │    结算/超时/异常 → close()
+    ├─ getMyIp() 对照页面出口
+    └─ 结论：一致=未检出泄漏 / 不一致=可能绕过代理 / 无结果=无法判断；DNS 泄漏=不可用（无权威 DNS 后端）</pre>
+
+  <h2>5. 验证证据（2026-12-02 实测）</h2>
+  <table>
+    <tr><th>项</th><th>命令 / run</th><th>结果</th></tr>
+    <tr><td>我的IP 候选源 CORS</td><td><code>curl -H "Origin: …"</code> ×8</td><td class="ok">ipify / ipapi.is / ipwho.is / antping 200 + ACAO <code>*</code>；ipapi.co 限流；myip.com / seeip / ip.sb 不采纳</td></tr>
+    <tr><td>netcoffee 风险字段</td><td><code>curl ip.net.coffee/api/ipv2/lookup/8.8.8.8</code></td><td class="ok">trust_score=63 / 10 flag / threats / registered_country_code / is_public_service 确认</td></tr>
+    <tr><td>ipwho 字段</td><td><code>curl ipwho.is</code></td><td class="ok">capital=塔林 / calling_code=372 / borders=LV,RU 确认</td></tr>
+    <tr><td>单元/夹具</td><td><code>npm run test:coverage</code></td><td class="ok">113/113；lines 99.19% / functions 97.84% / branches 86.08%（阈值 90/90/80）</td></tr>
+    <tr><td>Lint / 类型 / 构建</td><td><code>npm run lint</code> / <code>typecheck</code> / <code>build</code></td><td class="ok">全绿；index-DxNeFgWt.js 282.80 kB / gzip 104.95 kB；CSS 14.59 kB</td></tr>
+    <tr><td>E2E（本地 preview）</td><td><code>BASE_URL=… node .verify/verify-ui.mjs</code></td><td class="ok">97/97（新增风险画像 3 + 泄漏检测 3 + 静默 1 PASS；泄漏实测「出口一致 未检出泄漏」）</td></tr>
+    <tr><td>变异验证</td><td>删 registry <code>if (em)</code> 守卫</td><td class="ok">S3 用例 1 failed（新锁可证伪）</td></tr>
+    <tr><td>SEO 构建产物</td><td><code>node .verify/seo-check.mjs</code></td><td class="ok">16/16（结果文件相对路径）</td></tr>
+    <tr><td>CI 五 job</td><td>run 46855119092（a742061）</td><td class="ok">5/5 success；Ubuntu e2e 日志实测 97/97</td></tr>
+    <tr><td>部署 / 线上</td><td>Pages run 46855068996 / online-check</td><td class="ok">success / 7/7（首次 2/4 系 CDN 传播窗口，约 1 分钟后恢复）</td></tr>
+    <tr><td>Release</td><td><code>gh release view v3.3.0</code></td><td class="ok">tag v3.3.0 = a742061</td></tr>
+  </table>
+
+  <h2>6. 独立审查闭环</h2>
+  <table>
+    <tr><th>轮次</th><th>结论</th><th>处置</th></tr>
+    <tr><td>v3.2.1 第 3 轮（复验）</td><td class="ok">Approve</td><td>R1/R2/R3 三个阻断项经变异测试确认关闭（删递归/改国名字符串/去守卫各自变红）；统计算术全部实测吻合。8 条 Suggestions 全部收口：S1（S3 分支声明与实际不符→补用例+变异验证）、S2-S8（台账/注释/隐私/报告标签）</td></tr>
+  </table>
+
+  <h2>7. 风险与回滚</h2>
+  <ul>
+    <li>回滚点：v3.2.1（<code>abc8a7d</code>）。<code>git revert &lt;bad-sha&gt; &amp;&amp; git push origin main</code>，或 Actions 手动 Deploy 指定 ref。</li>
+    <li>风险画像完全依赖 ip.net.coffee：源波动时面板正确降级为「不可用」（本轮实测一次 8.2s 延迟即触发正确降级，复跑恢复）。</li>
+    <li>WebRTC 检测依赖 STUN UDP：网络屏蔽时显示「无法判断」而非「安全」；DNS 泄漏明确标注不可用。</li>
+    <li>「我的 IP」源分歧时返回首候选（标记未验证），不阻塞使用。</li>
+  </ul>
+
+  <h2>8. 已知限制</h2>
+  <ul>
+    <li>DNS 泄漏检测需要自有权威 DNS 服务，静态站不具备，界面与 README 均明确标注。</li>
+    <li>ipapi.co 免费限流严格，仅作末端兜底。</li>
+    <li>向「我的 IP」表新增源时需实测 CORS 再登记（本轮已固化为流程：curl + Origin）。</li>
+  </ul>
+
+  <h2>9. 测验（自测记录 10/10，通过标准 ≥80%）</h2>
+  <div class="quiz-q">Q1（简答）风险画像为什么规定「命中项只能向下封顶」？</div>
+  <p class="quiz-a">A. 信任分只反映单一维度；机房/Tor/滥用等 flag 各自成立的负面事实不应被高分抵消。封顶把「分级」定义为多个信号的逻辑与（取最低档），并逐条记录封顶原因，避免 S 级徽章出现在挂 Tor 出口的 IP 上。</p>
+
+  <div class="quiz-q">Q2（判断）8.8.8.8 的信任分 63，应该评 C 级并显示风险。</div>
+  <p class="quiz-a">A. 错。netcoffee 对 8.8.8.8 标记 is_public_service（Google Public DNS 任播）——任播网络的「地理/威胁」数据无法归因到单一节点，分级无意义；面板显示「公共基础服务，不参与评级」。这正是分级函数处理的特殊分支。</p>
+
+  <div class="quiz-q">Q3（简答）「我的 IP」为什么在拿到首候选后还要做双源确认？</div>
+  <p class="quiz-a">A. 代理分流场景下各域名可能走不同出口（本机 curl 实测 antping 112.x 与 ipify 217.x 并存）。若只用单源，「我的 IP」可能返回一个并非主查询链路出口的地址。双源共识把「单源异常/分流」识别出来；无共识时仍返回首候选并标记未验证，不阻塞使用。</p>
+
+  <div class="quiz-q">Q4（选择）以下哪项不是「我的 IP」源表的采纳标准？</div>
+  <p class="quiz-a">A. 品牌知名度。采纳标准是实测：CORS 放行（浏览器直连的硬前提）、响应可解析出 IP 字面量、可用性稳定。myip.com/seeip/ip.sb 因无 CORS 或 403 被排除，与知名度无关。</p>
+
+  <div class="quiz-q">Q5（判断）WebRTC 检测发现 STUN 回显 IP 与页面出口不一致，即证明存在 DNS 泄漏。</div>
+  <p class="quiz-a">A. 错。这证明的是 WebRTC/UDP 流量可能绕过代理直连（WebRTC 泄漏）。DNS 泄漏是另一回事——需要权威 DNS 服务器回显 resolver 地址才能判断，静态站不具备该能力，面板明确标注不可用。</p>
+
+  <div class="quiz-q">Q6（简答）WebRTC 检测为什么只在点击后运行，且每个连接结算即 close()？</div>
+  <p class="quiz-a">A. 自动运行会在每次打开页面时向 STUN 服务器发 UDP，属用户不知情的网络外发；点击触发把动作交还给用户。close() 是资源纪律：ICE 收集会持续数秒，不关闭会泄漏连接与回调，全量测试也依赖「结算后全部关闭」的下限（webrtc.test 断言所有实例 closed）。</p>
+
+  <div class="quiz-q">Q7（选择）风险画像的「不可用」路径应该在什么时机出现？</div>
+  <p class="quiz-a">A. ip.net.coffee 未返回（超时/限流/宕机）或返回中缺 trust_score 时。此时面板显示「风险画像不可用（ip.net.coffee 未返回）」或「信任分缺失，无法评级」——绝不回退到默认分或用 Scamalytics 分代替，因为两套分数不可换算。</p>
+
+  <div class="quiz-q">Q8（简答）为什么给 webrtc.ts 增加可注入的 RTC 构造器？</div>
+  <p class="quiz-a">A. vitest 的 node 环境没有 RTCPeerConnection，探测逻辑原本只能靠浏览器 E2E 覆盖（覆盖率 11%）。注入构造器后测试可以编排候选序列（srflx 一致/不一致、超时、构造抛错、桩缺 API、offer 失败），把「结算必 close()」这类资源纪律变成可断言行为，而不是调低覆盖率阈值绕过。</p>
+
+  <div class="quiz-q">Q9（判断）E2E 第 10 节用 8.8.8.8 替换原来的 1.1.1.1，只是为了少改代码。</div>
+  <p class="quiz-a">A. 错。这是审查 S4 的实质修复：负向断言「注册块不出现」在「该 IP 本来就不渲染注册块」时也会通过。第 1 节已证明 8.8.8.8 在源可达时必然渲染 ARIN 注册块——同 IP 正对照让第 10 节的负向断言具备证伪力。另加了「无错误提示」断言锁定「失败静默」的完整语义。</p>
+
+  <div class="quiz-q">Q10（简答）v3.3.0 与批次 4 的关系？</div>
+  <p class="quiz-a">A. 批次 4（源表化/五态状态机/全局超时预算/源健康可见化）是行为保持型架构重构，本轮 F 批次是功能增量。按 D32/D33（避免两次重构），批次 4 顺延为 v3.4.0，回归门槛升级为本轮基线 113 单测 + 97 E2E；「我的 IP」源表（myIp.ts）与 explorer backlog（注册缓存/RDAP events）届时一并消化。</p>
+
+  <p style="margin-top:18px"><b>自测记录</b>：10 题全对（10/10）。关键边界（封顶语义、公共基础服务豁免、共识取号、WebRTC 与 DNS 泄漏的区别、不可用不凑分、注入式测试替身、正对照证伪力、版本节奏）均能复述并对应到代码与运行证据。</p>
+</main>
+</body>
+</html>

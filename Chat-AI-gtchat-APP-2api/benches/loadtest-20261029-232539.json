@@ -1,0 +1,11 @@
+{
+  "wall_s": 47.757,
+  "requests": 30,
+  "success": 26,
+  "concurrency": 6,
+  "stream": true,
+  "ttfb_p50_ms": 7206,
+  "ttfb_p95_ms": 23410,
+  "total_p50_ms": 7214,
+  "total_p95_ms": 23413
+}

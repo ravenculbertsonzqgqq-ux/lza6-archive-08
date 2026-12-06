@@ -1,0 +1,54 @@
+{
+  "version": "3.2.0",
+  "date": "2026-12-02",
+  "scope": "参考计划 Phase B 批次 2（RDAP+RIPEstat 注册信息）与批次 3（面板分区 + ipwho 剩余字段 + 多源归属对照）；批次 1 已在 v3.1.0；批次 4 另行发布",
+  "runtime_code_changed": true,
+  "new_modules": ["src/lib/registry.ts", "src/lib/registry.test.ts"],
+  "modified_runtime": [
+    "src/lib/types.ts",
+    "src/lib/ipQuery.ts",
+    "src/components/ResultPanel.vue",
+    "src/App.vue",
+    "src/style.css"
+  ],
+  "verification": {
+    "test_coverage": {
+      "command": "npm run test:coverage",
+      "tests": "67/67",
+      "files": "5/5",
+      "statements": 93.49,
+      "lines": 98.38,
+      "functions": 97.01,
+      "branches": 83.25,
+      "thresholds": { "lines": 90, "functions": 90, "branches": 80 }
+    },
+    "lint": { "command": "npm run lint", "result": "pass (ESLint + Prettier)" },
+    "typecheck": { "command": "npm run typecheck", "result": "pass (vue-tsc -b)" },
+    "build": {
+      "command": "npm run build",
+      "result": "pass",
+      "duration_s": 2.72,
+      "initial_js_gzip_kb": 100.92,
+      "css_gzip_kb": 14.28
+    },
+    "e2e_local_dev": {
+      "command": "node .verify/verify-ui.mjs",
+      "assertions": "88/88",
+      "new_assertions": [
+        "注册信息块加载成功（RDAP 实时查询）",
+        "注册信息含 RIR 与网段（ARIN GOGL · NET-8-8-8-0-2 · 8.8.8.0–8.8.8.255 · AS15169 · network-abuse@google.com）",
+        "多源归属对照行显示两源国家标注（antping：中国 / ip.net.coffee：United States）"
+      ]
+    },
+    "seo": { "command": "node .verify/seo-check.mjs", "assertions": "16/16" },
+    "datasource_cors": {
+      "command": "curl -H 'Origin: https://lza6.github.io'",
+      "results": "IANA bootstrap ipv4/ipv6、ARIN RDAP、APNIC RDAP、RIPEstat prefix-overview 均 200 + Access-Control-Allow-Origin: *"
+    }
+  },
+  "not_run": {
+    "lighthouse": "v3.2.0 产物变更，发布后无 Lighthouse 门禁要求；性能记录沿用历史基线，E2E 已覆盖 CLS/布局断言",
+    "load_probe": "静态资源压测结论不随 bundle +2 kB 改变，历史证据保留"
+  },
+  "rollback": "v3.1.4 (d9d8379)"
+}

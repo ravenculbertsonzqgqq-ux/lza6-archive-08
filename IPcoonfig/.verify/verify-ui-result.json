@@ -1,0 +1,537 @@
+[
+  {
+    "name": "地图初始化并挂载瓦片（不依赖高德 CDN 真图）",
+    "ok": true,
+    "detail": "tiles=20"
+  },
+  {
+    "name": "深链查询出结果",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "信息行数量 >= 3",
+    "ok": true,
+    "detail": "rows=5"
+  },
+  {
+    "name": "安全表有真实数据行(标签单元格)",
+    "ok": true,
+    "detail": "tags=16"
+  },
+  {
+    "name": "地图 marker 已渲染",
+    "ok": true,
+    "detail": "markers=1"
+  },
+  {
+    "name": "字体已加载(检查 FontFace 状态而非 check 声明)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "h1 使用 display 字体",
+    "ok": true,
+    "detail": "\"Space Grotesk Variable\", \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif"
+  },
+  {
+    "name": "IP 读数使用 mono 字体",
+    "ok": true,
+    "detail": "\"JetBrains Mono Variable\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+  },
+  {
+    "name": "亮色 accent = #c2410c",
+    "ok": true,
+    "detail": "#c2410c"
+  },
+  {
+    "name": "背景含网格纹理",
+    "ok": true,
+    "detail": "radial-gradient(900px 320px at 50% -120px, rgba(194, 65, 12, 0.06), rgba(0, 0, 0"
+  },
+  {
+    "name": "面板角标已渲染",
+    "ok": true,
+    "detail": "linear-gradient(rgba(28, 30, 26, 0.28), rgba(28, 30, 26, 0.2"
+  },
+  {
+    "name": "eyebrow 设备标签存在",
+    "ok": true,
+    "detail": "Position Report"
+  },
+  {
+    "name": "注册信息块加载成功（RDAP 实时查询）",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "注册信息含 RIR 与网段",
+    "ok": true,
+    "detail": "RegistryARIN登记GOGL · NET-8-8-8-0-2网段8.8.8.0 – 8.8.8.255BGP 起源AS15169 GOOGLE - Google LLC滥用联系network-abuse@google.com登记状态"
+  },
+  {
+    "name": "多源归属对照行与 netcoffee 源状态一致",
+    "ok": true,
+    "detail": "nc=ok row=多源归属antping（默认中国）：中国 / ip.net.coffee：United States"
+  },
+  {
+    "name": "风险画像块渲染（分级或明确说明）",
+    "ok": true,
+    "detail": "{\"grade\":\"\",\"label\":\"公共基础服务（DNS/CDN 任播），不参与评级\",\"score\":\"信任分 63/100\",\"chips\":10}"
+  },
+  {
+    "name": "类型矩阵固定 10 项 flag（源正常）",
+    "ok": true,
+    "detail": "chips=10"
+  },
+  {
+    "name": "风险画像呈现信任分或明确不可用",
+    "ok": true,
+    "detail": "信任分 63/100 | 公共基础服务（DNS/CDN 任播），不参与评级"
+  },
+  {
+    "name": "源健康面板渲染（每源状态行 ≥ 2）",
+    "ok": true,
+    "detail": "[{\"id\":\"antping\",\"status\":\"ok\",\"ms\":\"2589 ms\"},{\"id\":\"ip.net.coffee\",\"status\":\"ok\",\"ms\":\"6614 ms\"},{\"id\":\"ipwho.is\",\"status\":\"skipped\",\"ms\":\"\"},{\"id\":\"ip-api\",\"status\":\"skipped\",\"ms\":\"\"},{\"id\":\"qqwry\",\"status\":\"skipped\",\"ms\":\"\"}]"
+  },
+  {
+    "name": "antping 主源状态 ok 且带耗时",
+    "ok": true,
+    "detail": "{\"id\":\"antping\",\"status\":\"ok\",\"ms\":\"2589 ms\"}"
+  },
+  {
+    "name": "导出报告按钮存在",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "查询足迹地图面板存在",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "查询成功后足迹写入本机存储",
+    "ok": true,
+    "detail": "visits=1"
+  },
+  {
+    "name": "静态 SEO 壳在 Vue 挂载后消失（无重复渲染）",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "可见 FAQ 条目 ≥ 4",
+    "ok": true,
+    "detail": "items=6"
+  },
+  {
+    "name": "JSON-LD 含 WebApplication",
+    "ok": true,
+    "detail": "WebApplication,FAQPage"
+  },
+  {
+    "name": "JSON-LD 含 FAQPage",
+    "ok": true,
+    "detail": "WebApplication,FAQPage"
+  },
+  {
+    "name": "canonical 指向站点根",
+    "ok": true,
+    "detail": "https://lza6.github.io/IPcoonfig/"
+  },
+  {
+    "name": "og:image 为绝对 URL",
+    "ok": true,
+    "detail": "https://lza6.github.io/IPcoonfig/og.png"
+  },
+  {
+    "name": "twitter card 已配置",
+    "ok": true,
+    "detail": "summary_large_image"
+  },
+  {
+    "name": "robots meta 允许索引",
+    "ok": true,
+    "detail": "index, follow"
+  },
+  {
+    "name": "3D 轨道板已渲染",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "点阵地球或静态回退已渲染",
+    "ok": true,
+    "detail": "{\"canvas\":true,\"fallback\":false}"
+  },
+  {
+    "name": "面板 3D 倾斜生效（真实鼠标移动）",
+    "ok": true,
+    "detail": "matrix3d(0.999981, 3.89224e-05, -0.00623866, 5.19888e-06, 0, 0.999981,"
+  },
+  {
+    "name": "sitemap.xml 可访问",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "og.png 可访问",
+    "ok": true,
+    "detail": "status=200"
+  },
+  {
+    "name": "底图已切换至 OSM",
+    "ok": true,
+    "detail": " Leaflet | © OpenStreetMap contributors"
+  },
+  {
+    "name": "OSM 瓦片已加载",
+    "ok": true,
+    "detail": "tiles=13"
+  },
+  {
+    "name": "切换底图后 marker 仍在",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "暗色 accent = #ff8a3d",
+    "ok": true,
+    "detail": "#ff8a3d"
+  },
+  {
+    "name": "暗色背景令牌 = #0d1210",
+    "ok": true,
+    "detail": "#0d1210"
+  },
+  {
+    "name": "地图容器高度正常(>=400px)",
+    "ok": true,
+    "detail": "h=468"
+  },
+  {
+    "name": "暗色瓦片滤镜生效",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "移动端无横向滚动",
+    "ok": true,
+    "detail": "scrollW=390"
+  },
+  {
+    "name": "错误态展示 alert",
+    "ok": true,
+    "detail": "⚠全部数据源查询失败（antping: antping code 500；ip.net.coffee: ip.net.c"
+  },
+  {
+    "name": "错误态提供重试入口",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "键盘路径可达输入框（含主题按钮）",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "输入框焦点样式可见(accent 边框 + 光环)",
+    "ok": true,
+    "detail": "{\"border\":\"rgb(194, 65, 12)\",\"shadow\":\"rgb(243, 224, 210) 0px 0px 0px 3px\"}"
+  },
+  {
+    "name": "真实键盘输入生效",
+    "ok": true,
+    "detail": "1.1.1.1"
+  },
+  {
+    "name": "Esc 快捷键清空输入",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "/ 快捷键聚焦输入框",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "真实点击查询按钮出结果",
+    "ok": true,
+    "detail": "ip=1.1.1.1"
+  },
+  {
+    "name": "「我的 IP」按钮出结果（输入框变为新 IP 且结果区一致、无报错）",
+    "ok": true,
+    "detail": "before=1.1.1.1 my=112.47.195.73"
+  },
+  {
+    "name": "「我的 IP」来源与共识状态行可见",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "历史记录 chips ≥ 1（本实例本次会话产生）",
+    "ok": true,
+    "detail": "chips=4"
+  },
+  {
+    "name": "复制反馈通过 aria-live 播报",
+    "ok": true,
+    "detail": "已复制"
+  },
+  {
+    "name": "非法输入被前端拦截",
+    "ok": true,
+    "detail": "请输入有效的 IP 或域名（URL 会自动提取主机名）"
+  },
+  {
+    "name": "非法输入未触发加载",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "URL 粘贴自动提取主机名",
+    "ok": true,
+    "detail": "8.8.8.8"
+  },
+  {
+    "name": "历史区提供清空按钮",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "清空历史会移除 chips 与 localStorage",
+    "ok": true,
+    "detail": "chips=0 stored=null"
+  },
+  {
+    "name": "清空历史同步清空足迹记录",
+    "ok": true,
+    "detail": "null"
+  },
+  {
+    "name": "手动主题切换到亮色",
+    "ok": true,
+    "detail": "light"
+  },
+  {
+    "name": "手动主题切换到暗色",
+    "ok": true,
+    "detail": "dark"
+  },
+  {
+    "name": "手动主题切换同步 theme-color meta",
+    "ok": true,
+    "detail": "#f2eee3→#0d1210"
+  },
+  {
+    "name": "主题回到自动并持久化",
+    "ok": true,
+    "detail": "{\"theme\":\"light\",\"stored\":\"auto\"}"
+  },
+  {
+    "name": "分享按钮按 navigator.share 能力渲染",
+    "ok": true,
+    "detail": "{\"supported\":true,\"button\":true}"
+  },
+  {
+    "name": "批量查询完成 2 条",
+    "ok": true,
+    "detail": "rows=2"
+  },
+  {
+    "name": "批量完成后 CSV 导出可用",
+    "ok": true,
+    "detail": "false"
+  },
+  {
+    "name": "对比度[亮色] 正文 ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=15.69 fg=rgb(28, 30, 26)"
+  },
+  {
+    "name": "对比度[亮色] 次要文本 ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=7.27 fg=rgb(78, 84, 76)"
+  },
+  {
+    "name": "对比度[亮色] muted 标签 ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=5.53 fg=rgb(95, 102, 93)"
+  },
+  {
+    "name": "对比度[亮色] eyebrow ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=5.53 fg=rgb(95, 102, 93)"
+  },
+  {
+    "name": "对比度[亮色] 表头 ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=5.53 fg=rgb(95, 102, 93)"
+  },
+  {
+    "name": "对比度[亮色] 主按钮文字 ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=4.92 fg=rgb(255, 248, 242)"
+  },
+  {
+    "name": "对比度[亮色] 风险徽章 ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=4.71 fg=rgb(95, 102, 93)"
+  },
+  {
+    "name": "对比度[亮色] 页脚 ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=5.53 fg=rgb(95, 102, 93)"
+  },
+  {
+    "name": "Token对比度[亮色] placeholder 提示文字 vs 输入框底色 (muted on bg) ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=5.11 fg=#5f665d bg=#f2eee3"
+  },
+  {
+    "name": "Token对比度[亮色] 风险未知徽章 (muted on bg-subtle) ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=4.71 fg=#5f665d bg=#eae5d7"
+  },
+  {
+    "name": "Token对比度[亮色] chip 悬停 (accent-hover on accent-soft) ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=5.71 fg=#9a3412 bg=#f3e0d2"
+  },
+  {
+    "name": "自动模式系统切换后 data-theme 与 theme-color 同步",
+    "ok": true,
+    "detail": "{\"theme\":\"dark\",\"meta\":\"#0d1210\"}"
+  },
+  {
+    "name": "对比度[暗色] 正文 ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=13.62 fg=rgb(221, 229, 221)"
+  },
+  {
+    "name": "对比度[暗色] 次要文本 ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=7.76 fg=rgb(163, 176, 164)"
+  },
+  {
+    "name": "对比度[暗色] muted 标签 ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=5.36 fg=rgb(130, 146, 138)"
+  },
+  {
+    "name": "对比度[暗色] eyebrow ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=5.36 fg=rgb(130, 146, 138)"
+  },
+  {
+    "name": "对比度[暗色] 表头 ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=5.36 fg=rgb(130, 146, 138)"
+  },
+  {
+    "name": "对比度[暗色] 主按钮文字 ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=7.89 fg=rgb(26, 18, 11)"
+  },
+  {
+    "name": "对比度[暗色] 风险徽章 ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=4.82 fg=rgb(130, 146, 138)"
+  },
+  {
+    "name": "对比度[暗色] 页脚 ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=5.36 fg=rgb(130, 146, 138)"
+  },
+  {
+    "name": "Token对比度[暗色] placeholder 提示文字 vs 输入框底色 (muted on bg) ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=5.78 fg=#82928a bg=#0d1210"
+  },
+  {
+    "name": "Token对比度[暗色] 风险未知徽章 (muted on bg-subtle) ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=4.82 fg=#82928a bg=#1c2520"
+  },
+  {
+    "name": "Token对比度[暗色] chip 悬停 (accent-hover on accent-soft) ≥ 4.5",
+    "ok": true,
+    "detail": "ratio=7.2 fg=#ffa06a bg=#3a2517"
+  },
+  {
+    "name": "reduced-motion 下过渡 ≤ 0.05s",
+    "ok": true,
+    "detail": "chip=true transition=0.00001s"
+  },
+  {
+    "name": "reduced-motion 下运行中动画 ≤ 50ms",
+    "ok": true,
+    "detail": "anims=0 max=0ms"
+  },
+  {
+    "name": "reduced-motion 下不渲染 WebGL 地球",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "移动端真实点击查询成功且无横向滚动",
+    "ok": true,
+    "detail": "ip=223.5.5.5"
+  },
+  {
+    "name": "断网查询进入错误态且重试按钮可见",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "恢复网络后点击重试成功出结果",
+    "ok": true,
+    "detail": "ip=223.5.5.5"
+  },
+  {
+    "name": "注册源被拦截时主结果仍完整（增强查询失败静默）",
+    "ok": true,
+    "detail": "rows=6"
+  },
+  {
+    "name": "注册源不可达时不渲染注册信息块",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "注册源不可达时不弹出错误提示",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "netcoffee 被拦截时风险画像明示不可用且矩阵为 0 项",
+    "ok": true,
+    "detail": "{\"label\":\"风险画像不可用（ip.net.coffee 未返回）\",\"chips\":0,\"ncStatus\":\"failed\"}"
+  },
+  {
+    "name": "netcoffee 失败在源健康面板可见",
+    "ok": true,
+    "detail": "failed"
+  },
+  {
+    "name": "netcoffee 被拦截时不弹出错误提示",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "泄漏检测结算并给出结论（结果或明确不可用态）",
+    "ok": true,
+    "detail": "WebRTC 出口与页面出口一致（112.47.195.73），未检出泄漏"
+  },
+  {
+    "name": "DNS 泄漏明确标注不可用（无后端不凑数）",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "泄漏检测不弹出错误提示",
+    "ok": true,
+    "detail": ""
+  }
+]

@@ -1,0 +1,45 @@
+{
+  "task_id": "v3.1.0-verification",
+  "status": "verified-online",
+  "timestamp": "2026-12-02T03:45:00+08:00",
+  "version": "3.1.0",
+  "commands": [
+    { "cmd": "npm run lint", "exit_code": 0, "summary": "ESLint + Prettier clean" },
+    { "cmd": "npm run typecheck", "exit_code": 0, "summary": "vue-tsc -b clean" },
+    { "cmd": "npm run test:coverage", "exit_code": 0, "summary": "40 tests pass; lines 96.8% / functions 95.65% / branches 80.14%（阈值 90/90/80）" },
+    { "cmd": "npm run build", "exit_code": 0, "summary": "初始 JS 264.43 kB / gzip 98.75 kB；CSS 42.71 / 14.26；MapView 154.02 / 45.77；cobe 12.99 / 5.95" },
+    { "cmd": "node .verify/verify-ui.mjs", "exit_code": 0, "summary": "81/81 E2E assertions（双主源、输入校验/URL、重试、历史清空、主题三态、分享能力、批量 2 条真实查询、对比度、reduced-motion、3D、SEO、移动端）" },
+    { "cmd": "BASE_URL=http://localhost:4173 node .verify/verify-ui.mjs", "exit_code": 0, "summary": "81/81 against static vite preview（模拟 CI 的 preview 路径）" },
+    { "cmd": "node .verify/seo-check.mjs", "exit_code": 0, "summary": "16/16 构建产物 SEO 断言" },
+    { "cmd": "npx lighthouse http://localhost:4173/ --only-categories=performance,accessibility,seo", "exit_code": 0, "summary": "Performance 90 / Accessibility 100 / SEO 100；CLS 0；LCP 3.25s；TBT 147ms" },
+    { "cmd": "node .verify/load-probe.mjs", "exit_code": 0, "summary": "index 1487.5 QPS / P95 21.38ms；bundle 524.1 QPS / P95 44.33ms；0 err（20 并发 ×8s）" },
+    { "cmd": "npm audit --registry=https://registry.npmjs.org --omit=dev --audit-level=high", "exit_code": 0, "summary": "found 0 vulnerabilities" },
+    { "cmd": "gh workflow run ci.yml --ref main", "exit_code": 0, "summary": "CI run 46728891136：quality/build/test/security/e2e 5/5 success；e2e 81/81（Ubuntu + vite preview）" },
+    { "cmd": "node .verify/online-check.mjs", "exit_code": 0, "summary": "线上 7/7；sitemap.xml 242B / robots.txt 78B / og.png 291,059B / qqwry.dat 27,579,273B 均 200" }
+  ],
+  "deploy": {
+    "commit": "b2e08b1",
+    "pages_run": "https://github.com/lza6/IPcoonfig/actions/runs/46728861651",
+    "ci_run": "https://github.com/lza6/IPcoonfig/actions/runs/46728891136",
+    "release": "https://github.com/lza6/IPcoonfig/releases/tag/v3.1.0",
+    "url": "https://lza6.github.io/IPcoonfig/"
+  },
+  "ipv6_domain": [
+    { "input": "2400:3200::1", "resolved": "2400:3200::1", "source": "antping", "region": "浙江 / 杭州 / 阿里云计算有限公司", "asn": "AS45102" },
+    { "input": "example.com", "resolved": "172.66.147.243", "source": "antping", "region": "美国 / Cloudflare, Inc.", "asn": "ASN13335" }
+  ],
+  "launcher": {
+    "already_running_branch": "实测 HTTP 200 检测 → 直接打开浏览器并退出（exit 0）",
+    "cold_start_branch": "删除 node_modules/.vite 后执行 启动.bat：Vite ready 426ms，HTTP 轮询检测通过后触发打开浏览器；停止.bat 实测释放 5173"
+  },
+  "tests": [
+    { "name": "unit+fixture", "type": "vitest", "status": "pass", "evidence": "40/40" },
+    { "name": "E2E-UI", "type": "headless Chrome CDP", "status": "pass", "evidence": "81/81" },
+    { "name": "SEO build", "type": "node", "status": "pass", "evidence": "16/16" }
+  ],
+  "limitations": [
+    "批量查询上限 50、间隔 500ms、连续 3 条失败即停；不做并发与后台任务",
+    "纯真离线库仅 IPv4，无坐标/风险；27.5MB 随站点分发，仅在在线源全挂时懒加载",
+    "Lighthouse/压测为本地 preview 实测，不代表 Pages CDN 与真机性能"
+  ]
+}

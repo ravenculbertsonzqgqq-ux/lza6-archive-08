@@ -1,0 +1,956 @@
+{
+  "schema_version": "cf-findings/1",
+  "description": "本仓库研究结论的机器可读清单。每条结论必须给出可定位的证据路径；用 `node scripts/validate-findings.mjs` 校验。verdict 三态：confirmed=有完整证据链且已定级 / needs_validation=有确切但未解决的事实、不定级 / rejected=已证伪的候选路线。",
+  "findings": [
+    {
+      "id": "F-001",
+      "claim": "纯算（离线生成 token）路线拿不到 cf_clearance：挑战 VM 每轮重新混淆下发、绑运行时、在隐藏 realm 采集。",
+      "verdict": "confirmed",
+      "severity": "high",
+      "evidence": [
+        {
+          "path": "docs/Cloudflare过盾方案可行性侦察报告.md",
+          "locator": "§14–16"
+        },
+        {
+          "path": "docs/challenges/managed-challenge.md",
+          "locator": "实测证据表"
+        }
+      ]
+    },
+    {
+      "id": "F-002",
+      "claim": "纯 JS 引擎（Node+jsdom、Go+goja）能执行 575 KB 的 CF 编排脚本（语法层），但拿不到 cf_clearance。",
+      "verdict": "confirmed",
+      "severity": "high",
+      "evidence": [
+        {
+          "path": "docs/Cloudflare过盾方案可行性侦察报告.md",
+          "locator": "§9 A1/A2 结论与原始输出"
+        }
+      ],
+      "note": "原实现 node-shim/shims.js 与 go-jseng/main.go 已按 v4.0 决策 D-3 删除（plans/archive/下一步改进指南-v3.0→v4.0-20261101.md）；历史可查：git show d5a5f53:node-shim/shims.js、git show d5a5f53:go-jseng/main.go"
+    },
+    {
+      "id": "F-003",
+      "claim": "Camoufox（C++ 层篡改指纹）是唯一实测能拿到 cf_clearance 的路线（2/2 站点）；vanilla Playwright 0/4。",
+      "verdict": "confirmed",
+      "severity": "high",
+      "evidence": [
+        {
+          "path": "docs/最终方案与实现结果.md",
+          "locator": "三、实现结果"
+        },
+        {
+          "path": "docs/Cloudflare过盾方案可行性侦察报告.md",
+          "locator": "§8 真实浏览器过盾实测"
+        }
+      ]
+    },
+    {
+      "id": "F-004",
+      "claim": "旧 jsd 纯协议路线已结构性失效：main.js 302 到 /h/g/、码表改运行时构造、oneshot 返回 400/405、53 站采样 jsd 命中 0。",
+      "verdict": "confirmed",
+      "severity": "high",
+      "evidence": [
+        {
+          "path": "docs/challenges/jsd.md",
+          "locator": "实测证据"
+        },
+        {
+          "path": "docs/Cloudflare过盾方案可行性侦察报告.md",
+          "locator": "§2.1–2.4"
+        }
+      ]
+    },
+    {
+      "id": "F-005",
+      "claim": "Go 标准库 net/http 可直接回放 cf_clearance（200）；但该证据只覆盖 1 个站点（steamdb），不能外推为「这批站点都不查 JA3」。",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "evidence": [
+        {
+          "path": "docs/Cloudflare过盾方案可行性侦察报告.md",
+          "locator": "§11（glassdoor 403 为 cookie 不匹配，非对照组）"
+        },
+        {
+          "path": "docs/challenges/turnstile.md",
+          "locator": "回放层判断顺序"
+        }
+      ]
+    },
+    {
+      "id": "F-006",
+      "claim": "求解服务的缓存键必须包含出口标识：cf_clearance 绑「域+出口 IP+UA」，仅用 host 做键会在接代理池时把 A 出口的凭证发给 B 出口。",
+      "verdict": "confirmed",
+      "severity": "high",
+      "evidence": [
+        {
+          "path": "solver/service.py",
+          "locator": "cache_key()"
+        },
+        {
+          "path": "gocfsolve/cfsolve.go",
+          "locator": "cacheKey()"
+        },
+        {
+          "path": "tests/test_service.py",
+          "locator": "test_cache_key_includes_egress_id"
+        }
+      ]
+    },
+    {
+      "id": "F-007",
+      "claim": "浏览器 worker 若在 try 之外初始化，启动失败会让线程静默死亡、所有请求等满超时，而 /health 仍报 ok。",
+      "verdict": "confirmed",
+      "severity": "critical",
+      "evidence": [
+        {
+          "path": "solver/service.py",
+          "locator": "_worker() 自愈与三态 health"
+        },
+        {
+          "path": "tests/test_service.py",
+          "locator": "test_launch_failure_reports_unhealthy_then_recovers"
+        }
+      ]
+    },
+    {
+      "id": "F-008",
+      "claim": "求解失败必须用 HTTP 200 + solved:false 表达（而非 4xx/5xx），否则客户端无法区分「请求写错」与「这次没解出来」。",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "evidence": [
+        {
+          "path": "solver/errors.py",
+          "locator": "STATUS_BY_CODE / UNSOLVED=200"
+        },
+        {
+          "path": "docs/API.md",
+          "locator": "错误码表"
+        },
+        {
+          "path": "gocfsolve/cfsolve_test.go",
+          "locator": "TestUnsolvedIsHTTP200WithErrorCode"
+        }
+      ]
+    },
+    {
+      "id": "F-009",
+      "claim": "求解服务默认只监听回环不足以保证安全：必须带鉴权，否则任意本机进程可把它当 SSRF 跳板与算力免费池。",
+      "verdict": "confirmed",
+      "severity": "critical",
+      "evidence": [
+        {
+          "path": "solver/service.py",
+          "locator": "_authorized() 与 load_or_create_token()"
+        },
+        {
+          "path": "tests/test_service.py",
+          "locator": "test_solve_requires_token / test_token_generated_and_persisted"
+        }
+      ]
+    },
+    {
+      "id": "F-010",
+      "claim": "「厂商验的是可计算谜题还是环境真实性」才是纯协议能否成立的分水岭；不存在「纯协议一律不行」或「一律可行」。",
+      "verdict": "needs_validation",
+      "evidence": [
+        {
+          "path": "docs/challenges/jsd.md",
+          "locator": "结论段"
+        },
+        {
+          "path": "docs/challenges/managed-challenge.md",
+          "locator": "不可行的分支"
+        }
+      ]
+    },
+    {
+      "id": "F-011",
+      "claim": "多出口部署下的真实命中率与失败率、以及 geoip/locale 与出口 IP 对齐后的成功率提升幅度。",
+      "verdict": "needs_validation",
+      "evidence": [
+        {
+          "path": "docs/最终方案与实现结果.md",
+          "locator": "六、已知限制"
+        }
+      ]
+    },
+    {
+      "id": "F-012",
+      "claim": "「只抹 navigator.webdriver 的 stealth 补丁（patchright/undetected 系）在当前 managed challenge 上可行」——本仓库实测 0/4，作为候选路线被证伪。",
+      "verdict": "rejected",
+      "evidence": [
+        {
+          "path": "docs/Cloudflare过盾方案可行性侦察报告.md",
+          "locator": "§8 失败明细"
+        }
+      ]
+    },
+    {
+      "id": "F-013",
+      "claim": "Camoufox 0.5.8 默认每次启动随机挑选 OS persona（实测同一脚本三次分别得到 X11/Linux、Macintosh、Windows 三种 UA），因此 UA 不构成跨进程的稳定标识。",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "evidence": [
+        {
+          "path": "solver/service.py",
+          "locator": "_default_browser_factory / --browser-os"
+        },
+        {
+          "path": "docs/challenges/managed-challenge.md",
+          "locator": "踩的坑 6"
+        }
+      ]
+    },
+    {
+      "id": "F-014",
+      "claim": "固定 --browser-os windows 后 UA 在多次启动间保持稳定（实测两次均为 Windows NT 10.0 / Firefox 156.0），可作为环境自洽的前置条件；但其对过盾成功率的实际收益未经真机 A/B 验证。",
+      "verdict": "needs_validation",
+      "evidence": [
+        {
+          "path": "solver/service.py",
+          "locator": "--browser-os"
+        },
+        {
+          "path": "docs/API.md",
+          "locator": "启动参数表"
+        }
+      ]
+    },
+    {
+      "id": "F-015",
+      "claim": "Turnstile token 可在目标 origin 下用官方 widget 取得：stock 页经 route.fulfill 注入目标文档，且必须用 render=explicit 主动 turnstile.render()（仅放 .cf-turnstile div 不会自动渲染）。",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "evidence": [
+        {
+          "path": "solver/challenges.py",
+          "locator": "TURNSTILE_STUB_TEMPLATE / build_turnstile_stub"
+        },
+        {
+          "path": "docs/challenges/turnstile.md",
+          "locator": "实现要点"
+        },
+        {
+          "path": "tests/test_challenges.py",
+          "locator": "test_turnstile_*"
+        }
+      ]
+    },
+    {
+      "id": "F-016",
+      "claim": "reCAPTCHA v3 必须先确认 script 存在并等 grecaptcha 就绪，且用『点火 + 轮询全局变量』而不是 await execute —— 后者在真实页面上会久不 resolve，把 5s 拖成 58s。",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "evidence": [
+        {
+          "path": "solver/challenges.py",
+          "locator": "START_RECAPTCHA / READ_RECAPTCHA"
+        },
+        {
+          "path": "tests/test_challenges.py",
+          "locator": "test_recaptcha_v3_*"
+        }
+      ]
+    },
+    {
+      "id": "F-017",
+      "claim": "AWS WAF（aws-waf-token）走与 cf_clearance 相同的『等 cookie』路径即可，但尚未对真实 WAF 目标站做真机验证。",
+      "verdict": "needs_validation",
+      "evidence": [
+        {
+          "path": "solver/challenges.py",
+          "locator": "COOKIE_FIELD"
+        },
+        {
+          "path": "docs/challenges/awswaf.md",
+          "locator": "实测证据表"
+        }
+      ]
+    },
+    {
+      "id": "F-018",
+      "claim": "存在真正可行的『纯协议』路线，但其形态是『录制回放真实浏览器环境快照』（cfsolve 的 profile），而不是现场编造指纹——这与早期 goja/jsdom 实验失败的结论不矛盾。",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "evidence": [
+        {
+          "path": "solver/cfsolve_backend.py",
+          "locator": "模块 docstring：原理与硬约束"
+        },
+        {
+          "path": "docs/纯协议-cfsolve.md",
+          "locator": "二、录制 profile"
+        },
+        {
+          "path": "docs/参考仓库深度调研.md",
+          "locator": "一、cfsolve"
+        }
+      ]
+    },
+    {
+      "id": "F-019",
+      "claim": "CloakBrowser 的二进制为专有许可（最新版需订阅）且不可随本仓库分发，因此默认引擎仍为 Camoufox；但已作为可切换引擎接入。",
+      "verdict": "confirmed",
+      "severity": "low",
+      "evidence": [
+        {
+          "path": "solver/engines.py",
+          "locator": "INSTALL_HINT / _cloakbrowser_factory"
+        },
+        {
+          "path": "docs/方案矩阵.md",
+          "locator": "四条路线对照"
+        }
+      ]
+    },
+    {
+      "id": "F-020",
+      "claim": "Scrapling 的挑战类型分类（non-interactive/managed/interactive/embedded）与交互式点击策略可作为我们『只等不点』的补充，但其框架依赖过重，不引入。",
+      "verdict": "needs_validation",
+      "evidence": [
+        {
+          "path": "docs/参考仓库深度调研.md",
+          "locator": "三、Scrapling"
+        },
+        {
+          "path": "docs/challenges/managed-challenge.md",
+          "locator": "踩的坑"
+        }
+      ]
+    },
+    {
+      "id": "F-021",
+      "claim": "cfsolve 不支持 Windows：源码含 Unix-only 调用（tokio::signal::unix、libc::clock_gettime）；本地打 2 处条件编译补丁后可构建并运行，但这不是上游支持的平台。",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "evidence": [
+        {
+          "path": "docs/纯协议-cfsolve.md",
+          "locator": "零、本机构建实录"
+        },
+        {
+          "path": "plans/证据/pure-protocol-cfsolve-round1.json",
+          "locator": "build.patch_notes"
+        }
+      ]
+    },
+    {
+      "id": "F-022",
+      "claim": "用作者自带的 safari-iOS profile，纯协议在挑战页上 0/4；但在本机出口处能直接拿到 steamdb 正常页，说明 TLS/HTTP 层可用、瓶颈是 profile 与出口环境不匹配。",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "evidence": [
+        {
+          "path": "plans/证据/pure-protocol-cfsolve-round1.json",
+          "locator": "cli_trials_with_bundled_profile"
+        },
+        {
+          "path": "docs/纯协议-cfsolve.md",
+          "locator": "零点五、真机数据"
+        }
+      ]
+    },
+    {
+      "id": "F-023",
+      "claim": "A/B 实测（同出口、3 站、每格一次）：Camoufox 3/3 平均 18.74s；pydoll(CDP 直连真 Chrome) 2/3 平均 74.52s；cfsolve(纯协议+自带 profile) 0/3。",
+      "verdict": "confirmed",
+      "severity": "high",
+      "evidence": [
+        {
+          "path": "plans/证据/ab-methods-20261101-030208.json",
+          "locator": "summary"
+        },
+        {
+          "path": "docs/AB实测-三种过盾方法.md",
+          "locator": "一、结果表"
+        }
+      ]
+    },
+    {
+      "id": "F-024",
+      "claim": "pydoll 在 headless 模式下 Chrome 的 UA 含 `HeadlessChrome`（实测 Chrome 156），是强检测信号；其自带 expect_cloudflare_turnstile 能在非 headless 下过盾但整体比 Camoufox 慢约 4 倍。",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "evidence": [
+        {
+          "path": "solver/pydoll_backend.py",
+          "locator": "模块 docstring 的关键限制"
+        },
+        {
+          "path": "docs/AB实测-三种过盾方法.md",
+          "locator": "三、pydoll 优缺点"
+        }
+      ]
+    },
+    {
+      "id": "F-025",
+      "claim": "本机尝试用 capture-proxy + CDP 驱动 Chrome 自录 profile 失败：Chrome 120s 未过 glassdoor、captures 0 字节；根因是目标站对本机 IP 很硬 + MITM 后客户端(Chrome)与服务端(Safari transport)指纹自相矛盾。",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "evidence": [
+        {
+          "path": "docs/纯协议-cfsolve.md",
+          "locator": "二点五、本机尝试自录 profile"
+        }
+      ]
+    },
+    {
+      "id": "F-026",
+      "claim": "cfsolve 的 profile 录制工具（capture-proxy）对当前 CF 版本失效：提取时报 `expected one custom base64 alphabet, found 0`，即 CF 已不再下发静态码表（运行时构造）。因此纯协议路线当前不可用，作者自带 profile 0/3 也可由此解释。",
+      "verdict": "confirmed",
+      "severity": "high",
+      "evidence": [
+        {
+          "path": "docs/纯协议-cfsolve.md",
+          "locator": "二点五、本机自录 profile"
+        },
+        {
+          "path": "docs/challenges/jsd.md",
+          "locator": "实测证据（码表已运行时构造）"
+        }
+      ]
+    },
+    {
+      "id": "F-027",
+      "claim": "cfsolve 的 capture 工具链依赖三个静态特征（base64 码表 / RSA modulus / cf-chl token+secret），新版 CF 全部改为运行时生成。本地已修好前两个（浏览器 hook + --alphabet / --modulus + BigInt 注入，验证到浏览器过盾并成功 open session），第三个需重做挑战协议的一部分，属上游工作量。",
+      "verdict": "confirmed",
+      "severity": "high",
+      "evidence": [
+        {
+          "path": "tools/cfsolve-patches/README.md",
+          "locator": "实测效果与还差什么"
+        },
+        {
+          "path": "docs/纯协议-cfsolve.md",
+          "locator": "二点七、补工具链实录"
+        },
+        {
+          "path": "plans/证据/cfsolve-capture-session-incomplete.json",
+          "locator": "notes"
+        }
+      ]
+    },
+    {
+      "id": "F-028",
+      "claim": "纯协议（cfsolve + 自带 safari-iOS profile）在 glassdoor.co.uk 上可用：CLI 3/3 成功（36–43.5s）、同站 A/B 18.43s（快于 Camoufox 19.56s）、经本仓库服务端到端 19.22s 且浏览器未启动。可用性站点相关：steamdb/udemy/quora 对该 persona 不弹挑战，glassdoor.com 因国家跳转失败。",
+      "verdict": "confirmed",
+      "severity": "high",
+      "evidence": [
+        {
+          "path": "plans/证据/ab-methods-20261101-040608.json",
+          "locator": "summary"
+        },
+        {
+          "path": "docs/AB实测-三种过盾方法.md",
+          "locator": "一点五、同站对比"
+        }
+      ]
+    },
+    {
+      "id": "F-029",
+      "claim": "已把自有整理的 34 个厂商事实性信号用于服务端探测（/detect + scripts/detect.py；上游 Antibot-Detector 是 NPOSL-3.0，仅作对照），并补 5 条自增强特征（cf-mitigated/_cf_chl_opt/cdn-cgi challenge-platform/challenges.cloudflare.com/aws-waf-token）；真机分类正确（glassdoor.co.uk 与 udemy → Cloudflare managed、example.com → 无防护）。",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "evidence": [
+        {
+          "path": "solver/detect.py",
+          "locator": "SIGNATURES + STRONG_SIGNALS + recommend"
+        },
+        {
+          "path": "docs/检测-防护识别.md",
+          "locator": "二、怎么用（真实输出）"
+        },
+        {
+          "path": "tests/test_detect.py",
+          "locator": "21 项离线测试"
+        }
+      ]
+    },
+    {
+      "id": "F-030",
+      "verdict": "confirmed",
+      "severity": "critical",
+      "claim": "配任一额外后端（--cfsolve-bin / --pydoll / --flaresolverr）时，/solve 的 SSRF 守卫被整体绕过：守卫原本只写在 Solver.solve() 内，而 handler 配了后端就走 BackendRouter 分支、根本不进该方法。实测用一个假 cfsolve 二进制收到了 --page http://127.0.0.1:<port>/health（即服务替调用方打了本机）。已修为在**选后端之前**于 do_POST 入口执行 _check_target，任何后端组合都拦得住。",
+      "evidence": [
+        {
+          "path": "solver/service.py",
+          "locator": "do_POST 内入口守卫 self.solver._check_target(entry_host)（在 router 分支之前）"
+        },
+        {
+          "path": "tests/test_acceptance_v41.py",
+          "locator": "test_internal_url_rejected_before_any_backend_runs（4 种后端组合）"
+        },
+        {
+          "path": "plans/证据/workflow-status-存档-2026-11-09.md",
+          "locator": "§5 N-01"
+        }
+      ]
+    },
+    {
+      "id": "F-031",
+      "verdict": "confirmed",
+      "severity": "high",
+      "claim": "cfsolve / pydoll 后端返回的 expiry 自相矛盾：expires_in=300 但 expires_at=0.0。Go 客户端据此判定凭证已过期，于是每次回放都重新求解一次——缓存对这些后端等于完全失效，且指标上看不出异常。已修：expires_at 改为真实时间戳，名义寿命统一查 challenges.NOMINAL_TTL，不再保留第二份硬拷贝。",
+      "evidence": [
+        {
+          "path": "solver/cfsolve_backend.py",
+          "locator": "expires_at 计算（改用 challenges.NOMINAL_TTL）"
+        },
+        {
+          "path": "solver/pydoll_backend.py",
+          "locator": "expires_at 计算"
+        },
+        {
+          "path": "solver/challenges.py",
+          "locator": "NOMINAL_TTL"
+        },
+        {
+          "path": "plans/证据/workflow-status-存档-2026-11-09.md",
+          "locator": "§5 N-02"
+        }
+      ]
+    },
+    {
+      "id": "F-032",
+      "verdict": "confirmed",
+      "severity": "high",
+      "claim": "空缓存目录 + 多进程同时首启时，建盐文件用 os.replace 会抛 PermissionError（WinError 5），4 个 worker 同启约 1/4 概率有进程起不来（表现为容器反复重启、日志只有一行 traceback）。已修为 O_CREAT|O_EXCL 抢占：谁建成谁写，抢输的一方等文件出现后读赢家的盐。",
+      "evidence": [
+        {
+          "path": "solver/cache.py",
+          "locator": "盐文件创建 O_CREAT|O_EXCL 抢占"
+        },
+        {
+          "path": "tests/test_cache.py",
+          "locator": "盐文件并发创建用例"
+        },
+        {
+          "path": "plans/证据/workflow-status-存档-2026-11-09.md",
+          "locator": "§5 N-03"
+        }
+      ]
+    },
+    {
+      "id": "F-033",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "claim": "FileStore.items() 不过滤已过期条目，导致 /health.cached_domains 虚高——运维据此判断“缓存里有多少域可用”会系统性高估。已修为 items() 跳过过期项。",
+      "evidence": [
+        {
+          "path": "solver/cache.py",
+          "locator": "FileStore.items() 过期过滤"
+        },
+        {
+          "path": "tests/test_cache.py",
+          "locator": "过期项不计入用例"
+        },
+        {
+          "path": "plans/证据/workflow-status-存档-2026-11-09.md",
+          "locator": "§5 N-04"
+        }
+      ]
+    },
+    {
+      "id": "F-034",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "claim": "多进程同时遇到同一个新域时各解一次（无跨进程互斥），loadtest burst 实测 4 worker × 3 轮 = 12/12 次求解。v4.4 修法：SQLite claims 抢占（try_claim + 各早退路径释放），burst 降为 3 次（1 次/轮）。",
+      "evidence": [
+        {
+          "path": "solver/cache.py",
+          "locator": "SqliteStore.try_claim / release_claim"
+        },
+        {
+          "path": "tests/test_cache_sqlite.py",
+          "locator": "跨实例（跨进程语义）抢占用例"
+        },
+        {
+          "path": "plans/证据/workflow-status-存档-2026-11-09.md",
+          "locator": "§5 N-05 → §7 R12（已闭环）"
+        }
+      ]
+    },
+    {
+      "id": "F-035",
+      "verdict": "confirmed",
+      "severity": "high",
+      "claim": "Prewarmer 把退出事件存成 self._stop，覆盖了 threading.Thread._stop 私有方法；在 Python 3.12 上线程收尾时抛 TypeError: 'Event' object is not callable（GitHub Actions 的 linux/py3.12 作业抓到，本机 3.14 复现不出——这是“本机全绿”不等于“没问题”的直接证据）。已改名 _stop_event。",
+      "evidence": [
+        {
+          "path": "solver/prewarm.py",
+          "locator": "_stop_event（不再覆盖 Thread._stop）"
+        },
+        {
+          "path": "tests/test_prewarm.py",
+          "locator": "保活线程退出用例"
+        },
+        {
+          "path": "plans/证据/workflow-status-存档-2026-11-09.md",
+          "locator": "§5 N-06"
+        }
+      ]
+    },
+    {
+      "id": "F-036",
+      "verdict": "confirmed",
+      "severity": "low",
+      "claim": "test_filestore_corrupt_file_* 用 glob('*.bin') 取文件，在 Linux 的目录序下先拿到 salt.bin，于是用例实际在弄坏“盐”而不是缓存条目——一条假绿用例（本机 NTFS 顺序恰好没暴露）。已改为排除盐的 cache_files() 助手。",
+      "evidence": [
+        {
+          "path": "tests/test_cache.py",
+          "locator": "cache_files() 助手（排除盐文件）"
+        },
+        {
+          "path": "plans/证据/workflow-status-存档-2026-11-09.md",
+          "locator": "§5 N-07"
+        }
+      ]
+    },
+    {
+      "id": "F-037",
+      "verdict": "confirmed",
+      "severity": "high",
+      "claim": "do_POST 的三条早退路径（空 body / 畸形 JSON / 超大 body）都在 url 赋值之前就抛 SolveError，而 except 分支无条件读 url → UnboundLocalError 打穿 _log：响应仍是正确状态码（400），所以只看状态码的用例全绿，但**审计里一条都没有**，且 socketserver 会替每个畸形请求打印整段 traceback（畸形输入 = 日志洪水放大器）。畸形请求恰恰是最需要审计的一类。已修为在 try 之前绑定 url=''，并补两条「改前必红」用例；本仓库原来的 27 项 in-process 用例与 smoke 都没覆盖「响应正确但审计缺失」。",
+      "evidence": [
+        {
+          "path": "solver/service.py",
+          "locator": "do_POST 开头 url = \"\"（早退路径不再引用未绑定变量）"
+        },
+        {
+          "path": "tests/test_governance.py",
+          "locator": "test_malformed_json_is_rejected_and_still_audited / test_empty_body_is_rejected_and_still_audited"
+        },
+        {
+          "path": "evidence/e2e-local.json",
+          "locator": "A11_solve_malformed_json_400 + A16_no_traceback_in_log"
+        }
+      ]
+    },
+    {
+      "id": "F-038",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "claim": "镜像声称『浏览器二进制在 build 阶段 fetch，运行期不联网』，但这条承诺对插件不成立：camoufox 的 uBlock Origin 不在 `camoufox fetch` 的产物里，而是在**浏览器首次启动**时下载解压。实测只 build 不预热时镜像内 addons/ 是空目录，每个新容器启动都刷 `Downloading addon (UBO) 0%→100%`（约 18MB）。离线/受限网络下浏览器因此永远起不来。另外 slim 分支里有一句 `rm -rf addons/*/`，为了省 2MB 把『离线可用』删掉，收益为负。已修为 build 阶段 headless 拉起一次浏览器预热插件（PREWARM_ADDONS=1）、删掉那句 rm；修复后 3 个新容器日志里插件下载次数为 0/0/0。",
+      "evidence": [
+        {
+          "path": "Dockerfile",
+          "locator": "ARG PREWARM_ADDONS=1 + build 阶段 headless 预热"
+        },
+        {
+          "path": "evidence/v47-container.md",
+          "locator": "§2 插件运行期下载 + §3 修复后日志 0/0/0"
+        },
+        {
+          "path": "docs/部署-容器.md",
+          "locator": "§5 常见故障对照（Downloading addon 那一行）"
+        }
+      ]
+    },
+    {
+      "id": "F-039",
+      "verdict": "confirmed",
+      "severity": "critical",
+      "claim": "SqliteStore 的**读**路径（get/items/len/stats/host_stats）在 v4.2 改成共享连接后没有加锁，当时的注释称『并发安全由 sqlite3 内部互斥保证』——实测不成立：pysqlite 只把单次 C 调用串行化，两条线程在同一条连接上 execute() 之后**游标状态是共享的**，fetchone() 会互相踩。实测两种后果：(1) InterfaceError('bad parameter or other API misuse')；(2) fetchone() 拿到**别的语句**的行，即**别的键的条目** —— 16 线程压测里问 k9 拿到了 k10 的 cf_clearance（凭证缓存串域，P0）。同时 get() 对 expires_at 直接 float() 没有防御，畸形行会让 TypeError 冒到调用方。已修为四条读路径全部进 _conn_lock（RLock 可重入，get→delete 不会死锁），并对 expires_at 做类型防御。这一步之前一直是**绿**的：线程里的异常只变成 PytestUnhandledThreadExceptionWarning，用例照样通过。",
+      "evidence": [
+        {
+          "path": "solver/cache.py",
+          "locator": "get/items/__len__/stats/host_stats 的 with self._conn_lock"
+        },
+        {
+          "path": "tests/test_cache_sqlite.py",
+          "locator": "test_concurrent_reads_and_writes_never_corrupt_rows（16 线程 × 20 轮，断言读到的 cf_clearance 必须是自己的）"
+        },
+        {
+          "path": "evidence/v47-cache-concurrency.md",
+          "locator": "改前必红的失败输出"
+        }
+      ]
+    },
+    {
+      "id": "F-040",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "claim": "切 WAL 没有重试：`PRAGMA journal_mode=WAL` 拿不到锁时**不走 busy handler**，直接抛 `database is locked`。多进程冷启动（compose 3 worker / 测试里 6 个子进程同时首启空目录）实测约 1/10 概率有一个进程直接起不来，且 test_concurrent_first_boot_shares_one_salt 因此**间歇性红**（原始 HEAD 上 10 轮复现 1 次，与本次改动无关）。已修为有界重试（25 次 × 0.2~0.6s ≈ 最长 10s），仍失败则退回默认 journal 模式并**打印警告**、把真实模式暴露在 stats().journal_mode 里（可用性优先但不静默）。诚实边界：该竞态本身没能被用例确定性复现（同进程持锁/跨进程持锁/90 次裸构造均未稳定命中），回归用例只覆盖重试逻辑本身（mock 真实 SQLite 错误）。",
+      "evidence": [
+        {
+          "path": "solver/cache.py",
+          "locator": "_enable_wal（有界重试）+ _try_set_wal + stats().journal_mode"
+        },
+        {
+          "path": "tests/test_cache_sqlite.py",
+          "locator": "test_wal_switch_retries_when_database_is_locked / test_wal_degradation_is_loud_but_usable"
+        },
+        {
+          "path": "evidence/v47-cache-concurrency.md",
+          "locator": "原始 HEAD 上的间歇性红复现记录"
+        }
+      ]
+    },
+    {
+      "id": "F-041",
+      "verdict": "confirmed",
+      "severity": "high",
+      "claim": "`solver/bootstrap.py` 的 `except (ValueError, SolveError)` 引用了**未导入**的 `SolveError`，导致文档承诺的『浏览器引擎缺依赖 → 友好提示 + exit 2』这条路径实际抛 `NameError` 裸 traceback。实测复现：`python solver/service.py --engine cloakbrowser`（本机未装 cloakbrowser）→ `NameError: name 'SolveError' is not defined. Did you mean: 'ValueError'?`，退出码 1 且无安装提示。危害：用户按文档选择非默认引擎却拿不到『该装什么』的信息，只看到一串 traceback；而 `engines.py` 的设计意图正是『缺依赖启动即失败并给安装命令』。根因是 v5.0 T-56 把 `main()` 从 service.py 下沉到 bootstrap.py 时，两处 import 块漏了 `SolveError`（其余 18 个符号都搬了）。该路径一直没被发现，是因为 bootstrap.py 当时覆盖率只有 38%（`167-300` 整段未执行），而 `solver/` 整体 82% 的达标数字把这块盲区平均掉了 —— 本条同时印证了『整体覆盖率会给出虚假安全感』，已据此落地逐模块覆盖率门禁（docs/coverage-policy.json）。",
+      "evidence": [
+        {
+          "path": "solver/bootstrap.py",
+          "locator": "main() 的 except (ValueError, SolveError) 与两处 import 块（修复后 line 28/60 含 SolveError）"
+        },
+        {
+          "path": "tests/test_bootstrap.py",
+          "locator": "test_solveerror_is_imported_into_bootstrap_namespace / test_engine_preflight_failure_returns_2_with_friendly_message"
+        },
+        {
+          "path": "docs/coverage-policy.json",
+          "locator": "bootstrap.py min=87（修复前实测 38%）"
+        }
+      ]
+    },
+    {
+      "id": "F-042",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "claim": "超大请求体返回 413 之后直接关连接，**没有读掉请求体**，导致还在写 body 的客户端收到 RST、读不到那个 413 —— 也就是说 v5.0 T-51 定义的『413 = 可减小后重试』契约在真实网络下约 1/30 概率不成立。实测：`pytest tests/test_service.py -k oversized` 连跑 30 次失败 1 次（客户端异常是 ConnectionReset/Aborted，而不是拿到 413）。根因：`_read_body_raw` 在 `n > MAX_BODY_BYTES` 时只设 `close_connection=True` 就返回，未读的 body 留在 socket 里，服务端 close 时内核发 RST。修法：改为**有界**读掉前缀（`DRAIN_MAX_BYTES` = 2×上限、`DRAIN_TIMEOUT` = 1s 的短 socket 超时），既避免『读干净 = DoS 放大器』，也避免『一点不读 = 契约不可观测』。修后连跑 40 次 0 失败。注意这是**契约可观测性**问题，不是『偶发测试抖动』——同一个 bug 在真实调用方那里表现为『我发大 body 时有时拿不到结构化错误，只看到连接被重置』，会被误判成网络问题。",
+      "evidence": [
+        {
+          "path": "solver/service.py",
+          "locator": "Handler._read_body_raw（超大分支）与 Handler._drain_bounded；常量 DRAIN_MAX_BYTES / DRAIN_TIMEOUT"
+        },
+        {
+          "path": "tests/test_service.py",
+          "locator": "test_oversized_body_finish_is_bounded（守有界收尾的上界与时效）"
+        },
+        {
+          "path": "plans/证据/workflow-status-存档-2026-11-09.md",
+          "locator": "批次 C 施工记录 → 413 收尾修复与 30 次/40 次重复实测数据"
+        }
+      ]
+    },
+    {
+      "id": "F-043",
+      "verdict": "confirmed",
+      "severity": "high",
+      "claim": "容器镜像的『UBO 插件预热』步骤是**静默降级**：`Dockerfile` 里写成 `python -c \"...Camoufox(headless=True)...\" || echo \"WARN: 插件预热失败...\"`，所以预热失败时构建仍然 **exit 0**，产出的是一个 addons 为空的镜像。实测（2026-11-04）：本机 docker build 时 `api.github.com/repos/camoufox/camoufox/releases` 返回 **403 rate limit exceeded** → 只打 WARN → 构建成功、镜像缺件。而缺件不是『少个插件』：用该镜像跑容器后 `/health` 在 51s 后仍是 **503**，日志显示 `Downloading addon (UBO): 0%→7%`（40s 才 7%，全量分钟级）——浏览器首启被插件下载拖住。也就是说这条静默降级会直接让『CI 绿 + 服务起不来』同时成立，正是本仓库在 cache.py 里明令禁止的『不允许静默降级』。修法：预热改为**重试 3 次后硬失败**（默认严格），要跳过必须显式 `--build-arg PREWARM_ADDONS=0`（docker-compose.yml 里已显式声明并写明代价）；同时因为该预热依赖上游 GitHub（403/404 抖动 + 下载极慢），『CI 里跑容器 e2e』的方案实测不可靠，已从 ci.yml 撤下并把判断依据写在文件末尾。",
+      "evidence": [
+        {
+          "path": "Dockerfile",
+          "locator": "RUN python -m camoufox fetch && ... 插件预热段（重试 3 次后 exit 1）"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "locator": "文件末尾『为什么这里没有 container / e2e job』与实测三步证据"
+        },
+        {
+          "path": "docker-compose.yml",
+          "locator": "x-solver.build.args.PREWARM_ADDONS: \"0\" 及其代价说明"
+        },
+        {
+          "path": "policy.md",
+          "locator": "§2『CI 永远离线』—— 2026-11-04 的联网例外已撤回"
+        }
+      ]
+    },
+    {
+      "id": "F-044",
+      "verdict": "confirmed",
+      "severity": "critical",
+      "claim": "`Handler._drain_bounded`（为修 F-042 而新增）只给了**单次 recv** 的 socket 超时，没有墙钟总预算；更糟的是它用 `rfile.read(n)`，而 `BufferedReader.read(n)` 会**循环 raw read 直到凑满 n 字节**。于是「100 字节 / 0.9 秒」滴流的客户端能让一次 `read(64KB)` 阻塞几百秒，外层循环的字节上限（128KB）根本拦不住 —— 一条连接就能把 一个 handler 线程钉住约 20 分钟，64~128 条连接即可打满 `ThreadingHTTPServer` 线程池。这是修 F-042 时**新引入**的可用性回归（改前是判定超大就立刻关连接，只占一个 RTT）。",
+      "evidence": [
+        {
+          "path": "solver/service.py",
+          "locator": "Handler._drain_bounded（改用 read1 + 墙钟 deadline + 逐轮收紧 socket 超时）、常量 DRAIN_TIMEOUT / DRAIN_RECV_TIMEOUT"
+        },
+        {
+          "path": "tests/test_service.py",
+          "locator": "test_oversized_body_drain_has_wall_clock_deadline（滴流客户端必须在数秒内拿到 413）"
+        },
+        {
+          "path": "plans/证据/workflow-status-存档-2026-11-09.md",
+          "locator": "独立复审记录 → BLOCKER B1"
+        }
+      ]
+    },
+    {
+      "id": "F-045",
+      "verdict": "confirmed",
+      "severity": "critical",
+      "claim": "超大 body 的收尾顺序反了：先 drain 再写 413。标准 lingering-close 是「**先写响应、再读残余**」。顺序反了带来两个后果：①413 的发出被客户端上传速度拖住；②body 超过 drain 上限时，残余仍在接收缓冲里就被 close，内核发 RST，客户端拿到 `Connection reset` 而不是 413 —— 也就是说 F-042 要修的「413 契约在真实网络下不可靠」只是把失效阈值从 0 挪到了上限值。修法：把「登记待收尾」放在 `_read_body_raw`，真正的有界读移到 `_send()` 写完响应之后。",
+      "evidence": [
+        {
+          "path": "solver/service.py",
+          "locator": "_read_body_raw 只设 self._drain_after_send；_send() 末尾调 _drain_after_response()"
+        },
+        {
+          "path": "tests/test_service.py",
+          "locator": "test_oversized_body_larger_than_drain_still_returns_readable_413（声明 1MB、只发 200KB，仍须读到 413 的 body）"
+        }
+      ]
+    },
+    {
+      "id": "F-046",
+      "verdict": "confirmed",
+      "severity": "high",
+      "claim": "YesCaptcha 兼容层的两处兜底缺失：①`TaskRegistry._run` 的 try 只圈住 `solver.solve()`，之后 `result.get(...)` / `solution_from_result(...)` 的任何意外都会让任务线程直接死掉、记录永远停在 `processing`（客户端 600s 内只拿到 processing，TTL 后才突然变 `TASK_ID_INVALID`）；②`create()` 先登记再 `Thread.start()`，线程起不来（如接近线程上限）时登记不回滚，留下永久 `processing` 的僵尸记录占着 `max_pending` 配额。修法：整个 `_run` 兜 `BaseException` 且 `_finish` 幂等；`start()` 失败回滚登记并回滚 `created_total`。",
+      "evidence": [
+        {
+          "path": "solver/compat.py",
+          "locator": "_run / _run_inner / _finish（幂等）/ create 的 start() 回滚"
+        },
+        {
+          "path": "tests/test_compat.py",
+          "locator": "test_solver_returning_non_dict_becomes_internal_error_not_stuck / test_thread_start_failure_rolls_back_registration / test_finish_is_idempotent"
+        }
+      ]
+    },
+    {
+      "id": "F-047",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "claim": "兼容层的结果保留期从**创建时刻**算，而不是完成时刻。后果：一个跑了很久的求解（真机 16–20s，超时上限 45s）刚出结果就可能被立刻清掉，调用方第一个 `getTaskResult` 就拿到 `ERROR_TASK_ID_INVALID` —— 与文档承诺的「结果保留 N 秒」矛盾。同时过期清理会删掉「还在跑」的记录，让客户端从 processing 直接跳到 TASK_ID_INVALID。修法：保留期从 `max(created_at, finished_at)` 起算；只清已完成的记录；并给 ready 记录加保留上限（防高频 create 把 `_tasks` 涨到几千条）。",
+      "evidence": [
+        {
+          "path": "solver/compat.py",
+          "locator": "_purge_locked（只清 ready、按 max(created_at, finished_at) 判过期、RETAIN_FACTOR 上限）"
+        },
+        {
+          "path": "tests/test_compat.py",
+          "locator": "test_purge_does_not_remove_processing_task / test_retained_ready_tasks_are_capped"
+        },
+        {
+          "path": "docs/API.md",
+          "locator": "YesCaptcha 兼容层 → 生命周期与上限（保留期从完成时刻起算）"
+        }
+      ]
+    },
+    {
+      "id": "F-048",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "claim": "兼容层鉴权用 `secrets.compare_digest(str, str)` 比较 `clientKey`，而非 ASCII 字符串会让它抛 `TypeError`（该函数只对 bytes 做常量时间比较）。后果：任何人发 `{\"clientKey\":\"密码\"}` 就能让服务返回 `ERROR_INTERNAL` + 打一条 stderr traceback + 一条 `internal` 事件 —— 既是误诊（应为 KEY_DOES_NOT_EXIST），也给了未鉴权者一个零成本的日志放大手段。修法：先 `.encode('utf-8')` 再比较。",
+      "evidence": [
+        {
+          "path": "solver/service.py",
+          "locator": "Handler._authorized_compat（encode 后比较）"
+        },
+        {
+          "path": "tests/test_auth_matrix.py",
+          "locator": "test_compat_non_ascii_client_key_does_not_500"
+        }
+      ]
+    },
+    {
+      "id": "F-049",
+      "verdict": "confirmed",
+      "severity": "high",
+      "claim": "`scripts/validate-openapi.mjs` 的「鉴权规则」只校验**规格自洽**（有没有写 `security: []`），完全不看源码里该路由有没有真的调 `_authorized()`。于是「规格声明要鉴权、实现忘了鉴权」这种偏离在双向比对里照样通过 → 门禁给出虚假安全感。修法：不靠解析源码（脆弱），改为新增 `tests/test_auth_matrix.py` —— 起一次真实服务，对每个受保护端点发**无 token** 请求断言 401，对公开端点断言 200，兼容层断言 200+errorId=1。这是唯一能证明「鉴权真的在生效」的检查。",
+      "evidence": [
+        {
+          "path": "tests/test_auth_matrix.py",
+          "locator": "PROTECTED / PUBLIC_GET / COMPAT 三组参数化用例"
+        },
+        {
+          "path": "scripts/validate-openapi.mjs",
+          "locator": "PUBLIC_PATHS 白名单 + 注释说明鉴权执行由 auth matrix 覆盖"
+        }
+      ]
+    },
+    {
+      "id": "F-050",
+      "verdict": "confirmed",
+      "severity": "high",
+      "claim": "`scripts/capture_sample.py`（E2 新增）有两处会让「真机预算白花」的缺陷：①`sys.path` 插的是 `ROOT/solver` 而回退写 `from solver.detect import ...`（ROOT 不在 path 上），两条 import 路只有一条能成立 → 回退永远是死的；②`detect_summary(page)` 无保护，它抛异常会把 `capture()` 打穿，产物已落盘但 `manifest.json` 不会写 —— 恰好毁掉本脚本要解决的「可复现」问题。另有两处：`--max-scripts` 只在 dry-run 提示里生效、`build_plan`/`CapturePlan` 是死代码。修法：path 指仓库根 + 单一 import 形式；detect 失败写进 manifest 的 `detect.error` 而不中断；`max_scripts` 真传进 `capture()`；删除死代码。",
+      "evidence": [
+        {
+          "path": "scripts/capture_sample.py",
+          "locator": "sys.path.insert(0, str(ROOT)) / _safe_detect / capture(max_scripts=)"
+        },
+        {
+          "path": "tests/test_capture_sample.py",
+          "locator": "14 项（含 JSON 坏体、预算、硬上限、detect 结论）"
+        }
+      ]
+    },
+    {
+      "id": "F-051",
+      "verdict": "rejected",
+      "claim": "**【已撤回】曾判定「udemy 回放未通过（拿到挑战页）」—— 被 2026-11-04 的对照实测推翻。**当时的依据是回放响应里含 `Just a moment` 子串。实际用同一套 cookie 做对照后：带 cookie = `200` / **306,752 字节** / 标题 `Udemy: Online Courses for Skills, Careers & AI`；不带 cookie = `403` / **5,777 字节** / 标题 `Just a moment...` / 含 `_cf_chl_opt`。**⇒ 回放其实是成功的**；`Just a moment` 出现在 udemy 真实页面深处的 JS 文案里，是判据误报（见 F-052）。撤回原因写在这里而不是删记录：这条错误结论曾被我写进 v5.0.1 的 CHANGELOG 与 Release notes，留痕比擦掉更有用。",
+      "evidence": [
+        {
+          "path": "evidence/real-e2e-20261104.json",
+          "locator": "错误结论的原始证据（判据误报导致）"
+        },
+        {
+          "path": "docs/findings.json",
+          "locator": "本文件 F-052：误报的根因与修复"
+        }
+      ]
+    },
+    {
+      "id": "F-052",
+      "verdict": "confirmed",
+      "severity": "high",
+      "claim": "**挑战页判据误报**：`scripts/verify_real.py` 与 `gocfsolve/examples/endtoend/main.go` 都用『在**整个 body** 里找子串 `Just a moment`』来判断『是不是 CF 挑战页』。而 udemy 的**真实页面**（306KB）里就含这个字符串（站点自己的 JS 文案），于是把**回放成功**判成**挑战页** —— 这直接导致 F-051 那条错误结论，并写进了 v5.0.1 的 CHANGELOG 与 Release notes。生产客户端 `gocfsolve/cfsolve.go` 的 `looksBlocked` **本来就是对的**（只看前 2048 字节、只在 200+html 时读正文、`cf-mitigated` 头与 403 优先）——错的是两个**验证工具**自己复制了一份粗判据。危害：①验证工具说谎 → 结论错；②Go 的 revalidate 自愈若用粗判据会对正常页面反复重解（烧预算）。修法：把判据收敛成一份 —— Go 侧导出 `gocfsolve.LooksBlocked()` 并让 `examples/endtoend` 复用它；Python 侧新增 `verify_real.is_challenge(status, headers, body)`（前缀 + 头/状态优先，与 Go 的 `challengeMarkers` 同口径）。两边都补了『marker 在深处不算挑战』的回归用例。",
+      "evidence": [
+        {
+          "path": "gocfsolve/cfsolve.go",
+          "locator": "导出 LooksBlocked（复用 lookBlocked 的判据）"
+        },
+        {
+          "path": "gocfsolve/examples/endtoend/main.go",
+          "locator": "改用 cfsolve.LooksBlocked(resp)"
+        },
+        {
+          "path": "gocfsolve/blocked_test.go",
+          "locator": "5 条判据用例（深处 marker 不误判 + body 必须还原）"
+        },
+        {
+          "path": "scripts/verify_real.py",
+          "locator": "is_challenge() + CHALLENGE_PEEK_BYTES/CHALLENGE_MARKERS"
+        },
+        {
+          "path": "tests/test_verify_real_predicate.py",
+          "locator": "10 条判据用例"
+        }
+      ]
+    },
+    {
+      "id": "F-053",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "claim": "2026-11-04 真机端到端（glassdoor.co.uk，R-E2E-3）：**求解与回放双成功**。`POST /solve` 16.5s 取得 `cf_clearance` + **12 条 cookie**（含 `cf_clearance`/`__cf_bm`/站点的 `gdId`/`rl_session` 等）；30s 后用**完整 cookie + 同 UA + 真实 Firefox 头**回放：`200` / **735,957 字节** / 标题 `Glassdoor | Job Search and Career Community` / 前 2048 字节 **0 个挑战 marker**。结合 R-E2E-2（udemy 端到端成功）—— 两个不同站点、两种 challenge 形态（managed），『求解 → 缓存 → 回放真实内容』这条主链路在真实站点上**成立**。注意 12 条 cookie 里大量是**站点自己的**业务 cookie（glassdoor 的），它们与过盾无关但会一起返回 —— 上游集成方如果只取 `cf_clearance` 也仍能过（udemy 实测），但带上全量 cookie 更接近真实浏览器。",
+      "evidence": [
+        {
+          "path": "plans/证据/workflow-status-存档-2026-11-09.md",
+          "locator": "R-E2E-3（glassdoor 端到端成功）—— solve 16.5s/12 cookie；replay 200/735,957B"
+        },
+        {
+          "path": "policy.md",
+          "locator": "§2 R-E2E-3 台账（2 次全部成功）"
+        }
+      ]
+    },
+    {
+      "id": "F-054",
+      "verdict": "confirmed",
+      "severity": "medium",
+      "claim": "**工具契约：『是不是挑战页』的判定必须复用生产客户端的同一份实现，禁止在验证工具里另写子串匹配。**F-052 的教训泛化：任何新写『判挑战』的地方（脚本/示例/测试）都是下一个误报源。Go 侧已导出 `gocfsolve.LooksBlocked`；Python 侧 `verify_real.is_challenge` 与 Go 的 `challengeMarkers` 同口径。判据变化时两处必须同步改。另：验证脚本里的 cookie/凭证**只允许存在内存** —— R-E2E-2 里 `_cookie_dump.json` 落盘差点被 `git add -A` 带进仓库（幸好推送前拦下，见 workflow_status 的 v5.0.2 节）。",
+      "evidence": [
+        {
+          "path": "gocfsolve/blocked_test.go",
+          "locator": "判据用例（marker 深处不误判 + body 还原）"
+        },
+        {
+          "path": "tests/test_verify_real_predicate.py",
+          "locator": "10 条 Python 判据用例"
+        },
+        {
+          "path": ".gitignore",
+          "locator": "_cookie_dump.json / *_cookie_dump.json"
+        }
+      ]
+    }
+  ]
+}

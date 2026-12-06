@@ -1,0 +1,53 @@
+{
+  "task_id": "improvement-batch-v2.1.0",
+  "status": "passed",
+  "timestamp": "2026-12-01T23:05:00+08:00",
+  "scope": "explorer 实践搜索 6 项落地 + 压测新基线 + v2.1.0 发行",
+  "commands_executed": [
+    {
+      "cmd": "npm run build",
+      "exit_code": 0,
+      "raw_output_tail": "dist/assets/index-DOW7DfnH.js 271.28 kB │ gzip: 92.16 kB\n✓ built in 911ms"
+    },
+    {
+      "cmd": "node .verify/verify-ui.mjs",
+      "exit_code": 0,
+      "raw_output_tail": "PASS  Esc 快捷键清空输入\nPASS  / 快捷键聚焦输入框\n=== 54/54 passed ==="
+    },
+    {
+      "cmd": "node .verify/load-probe.mjs",
+      "exit_code": 0,
+      "raw_output_tail": "index.html: qps 2401.7 p95 13.16 error 0%\nbundle.js: qps 594.4 p95 47.39 error 0%"
+    },
+    {
+      "cmd": "gh run view <deploy-run> (after push fb08ac9)",
+      "exit_code": 0,
+      "raw_output_tail": "deploy: completed success"
+    },
+    {
+      "cmd": "node .verify/online-check.mjs",
+      "exit_code": 0,
+      "raw_output_tail": "=== 7/7 passed ==="
+    }
+  ],
+  "files_changed": [
+    "src/components/ResultPanel.vue (clipboard fail 反馈)",
+    "src/App.vue (syncUrl 成功分支、页脚隐私披露、ip-api chip 文案)",
+    "src/lib/ipQuery.ts (Nominatim 缓存 4 位小数 + 同 key 单飞)",
+    "src/components/SearchBar.vue (键盘快捷键 / Esc + isComposing)",
+    "index.html (OG 基础标签)",
+    ".verify/verify-ui.mjs (+2 快捷键断言)",
+    ".verify/load-probe.mjs (bundle hash 动态解析)"
+  ],
+  "tests": [
+    { "name": "E2E 54 断言", "type": "e2e", "status": "passed", "evidence": ".verify/verify-ui-result.json" },
+    { "name": "线上冒烟 7 断言", "type": "smoke", "status": "passed", "evidence": ".verify/online-check-result.json" },
+    { "name": "构建", "type": "build", "status": "passed", "evidence": "npm run build 911ms" },
+    { "name": "压测 v2.1.0 基线", "type": "load", "status": "passed", "evidence": "index 2402 QPS P95 13.16ms; bundle 594 QPS P95 47.39ms; 0 err" }
+  ],
+  "seams_touched": ["状态 → URL", "站点 → 第三方源（Nominatim 缓存）", "历史存储"],
+  "limitations": [
+    "压测为本地 preview 相对参考，非 Pages CDN 容量",
+    "clipboard 失败路径在 http 非 localhost 下的真实浏览器行为未 headless 复现（代码路径已审查，E2E 依赖安全上下文）"
+  ]
+}
